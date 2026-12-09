@@ -32,7 +32,7 @@ class AppState extends ChangeNotifier {
         mapProvider = prefs.getString('map') ?? 'osm',
         forceDemoLocation = prefs.getBool('demoLoc') ?? false,
         introSeen = prefs.getBool('introSeen') ?? false {
-    api = Api(prefs.getString('apiBase') ?? AppConfig.localApi)..token = prefs.getString('token');
+    api = Api(prefs.getString('apiBase') ?? AppConfig.renderApi)..token = prefs.getString('token');
     api.onUnauthorized = () => logout();
   }
 

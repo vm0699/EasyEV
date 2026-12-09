@@ -56,6 +56,14 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   String? error;
+  bool slow = false;
+  Timer? slowTimer;
+
+  @override
+  void dispose() {
+    slowTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -64,9 +72,17 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _start() async {
-    setState(() => error = null);
+    setState(() {
+      error = null;
+      slow = false;
+    });
+    slowTimer?.cancel();
+    slowTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => slow = true);
+    });
     final app = context.read<AppState>();
     unawaited(app.refreshLocation());
+    unawaited(app.api.ping()); // wakes a sleeping cloud server early
     await Future.delayed(const Duration(milliseconds: 1100));
     if (!mounted) return;
     if (!app.hasToken) {
@@ -98,8 +114,10 @@ class _SplashScreenState extends State<SplashScreen> {
                   const SizedBox(height: 14),
                   const Text('Smarter charging. Longer battery life.', style: TextStyle(color: Colors.white70)),
                   const SizedBox(height: 36),
-                  if (error == null)
-                    const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                  if (error == null) ...[
+                    const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
+                    if (slow) const Padding(padding: EdgeInsets.only(top: 16), child: Text('Waking up the server. This can take up to a minute the first time.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70))),
+                  ]
                   else ...[
                     Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
                     const SizedBox(height: 16),

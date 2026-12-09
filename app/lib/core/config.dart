@@ -7,8 +7,8 @@ class AppConfig {
   /// Local laptop backend (same Wi-Fi as the phone).
   static const String localApi = String.fromEnvironment('API_BASE', defaultValue: 'http://192.168.1.36:4000');
 
-  /// Placeholder for the Render deployment (Phase 1 → free hosting switch).
-  static const String renderApi = String.fromEnvironment('RENDER_API', defaultValue: 'https://easyev-api.onrender.com');
+  /// Render deployment (free plan). This is the default server.
+  static const String renderApi = String.fromEnvironment('RENDER_API', defaultValue: 'https://easyev-uxrq.onrender.com');
 
   /// Android emulator → host machine.
   static const String emulatorApi = 'http://10.0.2.2:4000';

@@ -45,12 +45,12 @@ class Api {
     if (body != null) req.body = jsonEncode(body);
     http.Response res;
     try {
-      final streamed = await _client.send(req).timeout(const Duration(seconds: 20));
+      final streamed = await _client.send(req).timeout(const Duration(seconds: 75)); // free Render plan can take ~50 s to wake up
       res = await http.Response.fromStream(streamed);
     } on TimeoutException {
-      throw ApiException('The EasyEV server is not responding. Check Profile → Settings → Server.');
+      throw ApiException('The EasyEV server is not responding. Check your internet connection and try again.');
     } catch (_) {
-      throw ApiException('Cannot reach the EasyEV server ($base). Make sure it is running and the phone is on the same Wi-Fi.');
+      throw ApiException('Cannot reach the EasyEV server. Check your internet connection and try again.');
     }
     J data;
     try {
@@ -69,7 +69,7 @@ class Api {
 
   Future<bool> ping() async {
     try {
-      final r = await http.get(_uri('/health')).timeout(const Duration(seconds: 6));
+      final r = await http.get(_uri('/health')).timeout(const Duration(seconds: 60));
       return r.statusCode == 200;
     } catch (_) {
       return false;
