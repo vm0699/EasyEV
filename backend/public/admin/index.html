@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EasyEV Admin</title>
+<style>
+  :root { --bg:#f4f7f5; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --brand:#0f9d58; --brand2:#0b7a45; --warn:#d97706; --bad:#dc2626; --info:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
+  #login { max-width:360px; margin:12vh auto; background:var(--card); padding:28px; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.06); }
+  #login h1 { margin:0 0 4px; font-size:22px; } #login p { color:var(--muted); margin:0 0 18px; }
+  input, select, textarea { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:9px; font:inherit; background:#fff; }
+  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  button { background:var(--brand); color:#fff; border:0; border-radius:9px; padding:9px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  button:hover { background:var(--brand2); } button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); } button.bad { background:var(--bad); } button.sm { padding:5px 10px; font-size:12px; }
+  .err { color:var(--bad); margin-top:10px; min-height:18px; }
+  #app { display:none; min-height:100vh; }
+  aside { position:fixed; inset:0 auto 0 0; width:220px; background:#0b2e1f; color:#d1fae5; padding:18px 12px; overflow:auto; }
+  aside .logo { font-weight:800; font-size:20px; color:#fff; padding:4px 10px 18px; } aside .logo span { color:#34d399; }
+  aside a { display:flex; justify-content:space-between; padding:9px 10px; color:#d1fae5; text-decoration:none; border-radius:8px; margin-bottom:2px; cursor:pointer; }
+  aside a.active, aside a:hover { background:rgba(255,255,255,.1); color:#fff; }
+  aside .pill { background:#f59e0b; color:#111; border-radius:10px; padding:0 7px; font-size:11px; font-weight:700; }
+  main { margin-left:220px; padding:22px 26px; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; } .top h2 { margin:0; font-size:22px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:14px; margin-bottom:18px; }
+  .kpi, .card { background:var(--card); border-radius:14px; padding:16px; border:1px solid var(--line); }
+  .kpi .v { font-size:24px; font-weight:800; margin-top:6px; } .kpi .l { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .card { margin-bottom:16px; } .card h3 { margin:0 0 12px; font-size:15px; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:8px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { font-size:12px; color:var(--muted); font-weight:600; background:#f8fafc; position:sticky; top:0; }
+  .tbl { max-height:66vh; overflow:auto; border:1px solid var(--line); border-radius:12px; background:#fff; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:700; background:#e2e8f0; color:#334155; }
+  .b-available,.b-verified,.b-confirmed,.b-completed,.b-resolved,.b-success,.b-active,.b-arrived { background:#dcfce7; color:#166534; }
+  .b-occupied,.b-pending,.b-in_progress,.b-accepted,.b-charging,.b-searching { background:#dbeafe; color:#1e40af; }
+  .b-reserved,.b-invited,.b-open { background:#fef3c7; color:#92400e; }
+  .b-faulty,.b-rejected,.b-cancelled,.b-blocked,.b-no_show { background:#fee2e2; color:#991b1b; }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:150px; padding-top:10px; } .bars div { flex:1; background:linear-gradient(180deg,#34d399,#0f9d58); border-radius:6px 6px 0 0; position:relative; min-height:2px; }
+  .bars div span { position:absolute; bottom:-18px; left:50%; transform:translateX(-50%); font-size:10px; color:var(--muted); white-space:nowrap; } .bars div b { position:absolute; top:-16px; left:50%; transform:translateX(-50%); font-size:10px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .muted { color:var(--muted); } .right { text-align:right; }
+  .chip { display:inline-block; font-size:11px; padding:2px 7px; border-radius:6px; background:#f1f5f9; margin:1px; }
+  .modal { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; align-items:center; justify-content:center; z-index:9; } .modal .box { background:#fff; border-radius:16px; padding:22px; width:min(560px,92vw); max-height:90vh; overflow:auto; }
+  .doc { max-width:100%; border-radius:10px; border:1px solid var(--line); }
+  .toast { position:fixed; bottom:20px; right:20px; background:#0f172a; color:#fff; padding:10px 16px; border-radius:10px; display:none; z-index:10; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media (max-width: 1000px) { .two { grid-template-columns:1fr; } }
+  .filters { display:flex; gap:8px; margin-bottom:12px; } .filters input, .filters select { max-width:260px; }
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>EasyEV <span style="color:#0f9d58">Admin</span></h1>
+  <p>Operations dashboard · Phase 1</p>
+  <label>Username</label><input id="lu" value="admin" autocomplete="username" />
+  <label>Password</label><input id="lp" type="password" autocomplete="current-password" />
+  <div style="margin-top:16px"><button id="lb" style="width:100%">Sign in</button></div>
+  <div class="err" id="le"></div>
+  <p class="muted" style="font-size:12px;margin-top:14px">Credentials are set in backend <code>.env</code> (ADMIN_USER / ADMIN_PASSWORD).</p>
+</div>
+
+<div id="app">
+  <aside>
+    <div class="logo">⚡ Easy<span>EV</span> Admin</div>
+    <nav id="nav"></nav>
+    <a onclick="logout()" style="margin-top:20px">Sign out</a>
+  </aside>
+  <main>
+    <div class="top"><h2 id="title">Overview</h2><div class="row"><span class="muted" id="clock"></span><button class="ghost sm" onclick="show(current)">↻ Refresh</button></div></div>
+    <div id="view"></div>
+  </main>
+</div>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = location.origin + '/api/admin';
+let TOKEN = sessionStorage.getItem('eev_admin') || null; let current = 'overview'; let counts = {};
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n) => '₹' + Math.round(+n || 0).toLocaleString('en-IN');
+const dt = (s) => s ? new Date(s).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+const badge = (s) => `<span class="badge b-${esc(s)}">${esc(String(s).replace(/_/g, ' '))}</span>`;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 2500); }
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { logout(); throw new Error('Session expired'); }
+  if (!r.ok) throw new Error(j.error || 'Request failed'); return j;
+}
+$('#lb').onclick = async () => {
+  $('#le').textContent = '';
+  try { const r = await fetch(API + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: $('#lu').value, password: $('#lp').value }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); TOKEN = j.token; sessionStorage.setItem('eev_admin', TOKEN); boot(); } catch (e) { $('#le').textContent = e.message; }
+};
+$('#lp').addEventListener('keydown', (e) => e.key === 'Enter' && $('#lb').click());
+function logout() { TOKEN = null; sessionStorage.removeItem('eev_admin'); $('#app').style.display = 'none'; $('#login').style.display = 'block'; }
+function modal(html) { $('#mbox').innerHTML = html; $('#modal').style.display = 'flex'; } $('#modal').onclick = (e) => { if (e.target.id === 'modal') $('#modal').style.display = 'none'; };
+const closeModal = () => ($('#modal').style.display = 'none');
+
+const PAGES = [
+  ['overview', 'Overview'], ['verifications', 'Vehicle verification', 'pendingVerifications'], ['users', 'Users'], ['stations', 'Stations & tariffs'],
+  ['bookings', 'Bookings'], ['sessions', 'Charging sessions', 'activeSessions'], ['payments', 'Payments & invoices'], ['faults', 'Fault reports', 'openFaults'],
+  ['rescue', 'Rescue Circle & SOS', 'activeRescues'], ['swap', 'C2C Battery Swap'], ['community', 'Community chargers', 'communityPending'], ['reports', 'Reports'], ['broadcast', 'Broadcast'], ['system', 'System & integrations'],
+];
+function nav() { $('#nav').innerHTML = PAGES.map(([k, l, c]) => `<a class="${k === current ? 'active' : ''}" onclick="show('${k}')">${l}${c && counts[c] ? `<span class="pill">${counts[c]}</span>` : ''}</a>`).join(''); }
+async function boot() { $('#login').style.display = 'none'; $('#app').style.display = 'block'; show('overview'); setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString('en-IN'); }, 1000); setInterval(refreshCounts, 15000); }
+async function refreshCounts() { try { counts = await api('/overview'); nav(); } catch (e) {} }
+async function show(page) {
+  current = page; $('#title').textContent = PAGES.find((p) => p[0] === page)[1]; nav();
+  $('#view').innerHTML = '<p class="muted">Loading…</p>';
+  try { await VIEWS[page](); } catch (e) { $('#view').innerHTML = `<div class="card" style="color:var(--bad)">${esc(e.message)}</div>`; }
+}
+function table(cols, rows) { return `<div class="tbl"><table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${cols.length}" class="muted">Nothing here yet</td></tr>`}</tbody></table></div>`; }
+function bars(data, key, labelKey) { const mx = Math.max(1, ...data.map((d) => d[key])); return `<div class="bars">${data.map((d) => `<div style="height:${(d[key] / mx) * 100}%"><b>${d[key] ? Math.round(d[key]) : ''}</b><span>${esc(d[labelKey])}</span></div>`).join('')}</div><div style="height:18px"></div>`; }
+
+const VIEWS = {
+  async overview() {
+    const o = await api('/overview'); counts = o; nav();
+    const cs = o.chargerStatus;
+    $('#view').innerHTML = `
+      <div class="grid">
+        ${[['Users', o.users], ['Vehicles', o.vehicles], ['Pending verifications', o.pendingVerifications], ['Stations', o.stations], ['Chargers', o.chargers], ['Active sessions', o.activeSessions], ['Upcoming bookings', o.upcomingBookings], ['Revenue (all time)', inr(o.revenueTotal)], ['Energy delivered', o.energyTotal + ' kWh'], ['Open faults', o.openFaults], ['Active rescues', o.activeRescues], ['Rescue helpers', o.helpers]].map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}
+      </div>
+      <div class="two">
+        <div class="card"><h3>Revenue · last 14 days</h3>${bars(o.revenue14d, 'amount', 'day')}</div>
+        <div class="card"><h3>Live charger status</h3>${['available', 'occupied', 'reserved', 'faulty'].map((s) => `<div class="row" style="justify-content:space-between;margin:10px 0">${badge(s)}<b>${cs[s] || 0}</b></div><div style="height:8px;background:#f1f5f9;border-radius:6px"><div style="height:8px;border-radius:6px;width:${((cs[s] || 0) / o.chargers) * 100}%;background:${{ available: '#16a34a', occupied: '#2563eb', reserved: '#d97706', faulty: '#dc2626' }[s]}"></div></div>`).join('')}<p class="muted" style="margin-top:14px">Statuses update every 20 s from the network simulator (OCPI feed in Phase 2).</p></div>
+      </div>`;
+  },
+  async verifications() {
+    const st = window._vs || 'pending'; const { vehicles } = await api('/verifications?status=' + st); window._vlist = vehicles;
+    $('#view').innerHTML = `<div class="filters"><select onchange="window._vs=this.value;show('verifications')">${['pending', 'verified', 'rejected', 'all'].map((s) => `<option ${s === st ? 'selected' : ''}>${s}</option>`).join('')}</select></div>` +
+      table(['Vehicle', 'Owner', 'Reg. no.', 'RC owner name', 'Checks', 'Submitted', 'Status', ''], vehicles.map((v, i) => `<tr><td><b>${esc(v.make)} ${esc(v.model)}</b><div class="muted">${v.batteryKwh} kWh · ${esc(v.connectors.join(', '))}</div></td><td>${esc(v.owner)}<div class="muted">${esc(v.ownerPhone)}</div></td><td>${esc(v.verification.regNo || v.regNo)}</td><td>${esc(v.verification.ownerName || '—')}</td><td>${(v.verification.checks || []).map((c) => `<div>${c.ok ? '✅' : '⚠️'} ${esc(c.label)}</div>`).join('')}</td><td>${dt(v.verification.submittedAt)}</td><td>${badge(v.verification.status)}</td><td><button class="sm" onclick="reviewVehicle(${i})">Review</button></td></tr>`));
+  },
+  async users() {
+    const { users } = await api('/users'); const q = (window._uq || '').toLowerCase();
+    const list = users.filter((u) => !q || (u.name + ' ' + u.phone + ' ' + u.email).toLowerCase().includes(q));
+    $('#view').innerHTML = `<div class="filters"><input placeholder="Search name / phone / email" value="${esc(window._uq || '')}" onchange="window._uq=this.value;show('users')"></div>` +
+      table(['Name', 'Phone', 'Email', 'Login', 'Vehicles', 'Sessions', 'Wallet', 'Helper', 'Status', ''], list.map((u) => `<tr><td><b>${esc(u.name || '—')}</b><div class="muted">${esc(u.role)}</div></td><td>${esc(u.phone || '—')}</td><td>${esc(u.email || '—')}</td><td>${esc(u.authProvider)}</td><td>${u.vehicles}</td><td>${u.sessions}</td><td>${inr(u.wallet)}</td><td>${u.helper ? '🛟' : ''}</td><td>${badge(u.status)}</td><td class="row"><button class="sm ghost" onclick="credit('${u.id}')">+ Credit</button><button class="sm ${u.status === 'active' ? 'bad' : ''}" onclick="setUser('${u.id}','${u.status === 'active' ? 'blocked' : 'active'}')">${u.status === 'active' ? 'Block' : 'Unblock'}</button></td></tr>`));
+  },
+  async stations() {
+    const { stations } = await api('/stations'); window._st = stations; const q = (window._sq || '').toLowerCase();
+    const list = stations.filter((s) => !q || (s.name + ' ' + s.area + ' ' + s.providerName).toLowerCase().includes(q));
+    $('#view').innerHTML = `<div class="filters"><input placeholder="Search station / area / network" value="${esc(window._sq || '')}" onchange="window._sq=this.value;show('stations')"><button onclick="newStation()">+ Add station</button></div>` +
+      table(['Station', 'Network', 'Chargers (click to change)', 'DC ₹/kWh', 'AC ₹/kWh', 'Fees', 'Reliability', 'Active', ''], list.map((s) => `<tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.area)} · ${s.kind}${s.renewable ? ' · ☀️ ' + s.renewable.solarPct + '%' : ''}</div></td><td><span class="chip" style="background:${s.providerColor}22;color:${s.providerColor}">${esc(s.providerName)}</span></td><td>${s.chargers.map((c) => `<div style="margin:2px 0;cursor:pointer" onclick="chargerStatus('${s.id}','${c.id}','${c.status}')">${badge(c.status)} <span class="muted">${c.label} · ${c.connector} ${c.powerKw} kW</span></div>`).join('')}</td><td>${s.tariff.perKwhDc}</td><td>${s.tariff.perKwhAc}</td><td class="muted">svc ₹${s.tariff.serviceFee} · park ₹${s.tariff.parkingFee}${s.tariff.offPeakDiscountPct ? ' · off-peak −' + s.tariff.offPeakDiscountPct + '%' : ''}</td><td>${s.reliability.score} <span class="muted">${s.reliability.label}</span></td><td>${s.active ? '✅' : '⛔'}</td><td><button class="sm" onclick="editStation('${s.id}')">Edit</button></td></tr>`));
+  },
+  async bookings() {
+    const { bookings } = await api('/bookings');
+    $('#view').innerHTML = table(['Code', 'User', 'Station', 'Charger', 'Start', 'Duration', 'Fee', 'Status', ''], bookings.map((b) => `<tr><td><b>${esc(b.code)}</b></td><td>${esc(b.userName)}</td><td>${esc(b.stationName)}</td><td>${esc(b.charger?.label)} · ${esc(b.connector)}</td><td>${dt(b.startAt)}</td><td>${b.durationMin} min</td><td>${inr(b.reservationFee)}</td><td>${badge(b.status)}</td><td>${b.status === 'confirmed' ? `<button class="sm bad" onclick="cancelBooking('${b.id}')">Cancel + refund</button>` : ''}</td></tr>`));
+  },
+  async sessions() {
+    const { sessions } = await api('/sessions');
+    $('#view').innerHTML = table(['User', 'Station', 'Vehicle', 'Charger', 'SOC', 'Energy', 'Amount', 'Started', 'Status'], sessions.map((s) => `<tr><td>${esc(s.userName)}</td><td>${esc(s.stationName)}</td><td>${esc(s.vehicleName || '')}</td><td>${s.connector} ${s.powerKw} kW</td><td>${s.startSoc}% → ${s.status === 'charging' ? Math.round(s.live.soc) + '% (live)' : (s.endSoc ?? s.targetSoc) + '%'}</td><td>${s.status === 'charging' ? s.live.energyKwh : s.energyKwh} kWh</td><td>${inr(s.status === 'charging' ? s.live.cost : s.total)}</td><td>${dt(s.startedAt)}</td><td>${badge(s.status)}</td></tr>`));
+  },
+  async payments() {
+    const { payments, invoices } = await api('/payments');
+    $('#view').innerHTML = `<div class="two"><div><h3>Payments</h3>${table(['Ref', 'User', 'Purpose', 'Method', 'Amount', 'When', 'Status'], payments.map((p) => `<tr><td class="muted">${esc(p.gatewayRef)}</td><td>${esc(p.userName)}</td><td>${esc(p.purpose)}</td><td>${esc(p.method)}</td><td>${inr(p.amount)}</td><td>${dt(p.createdAt)}</td><td>${badge(p.status)}</td></tr>`))}</div>
+      <div><h3>Invoices</h3>${table(['Number', 'User', 'Kind', 'Station', 'GST', 'Total', 'When'], invoices.map((i) => `<tr><td><b>${esc(i.number)}</b></td><td>${esc(i.userName)}</td><td>${esc(i.kind)}</td><td>${esc(i.stationName)}</td><td>${inr(i.cgst + i.sgst)}</td><td>${inr(i.total)}</td><td>${dt(i.createdAt)}</td></tr>`))}</div></div>`;
+  },
+  async faults() {
+    const { faults } = await api('/faults');
+    $('#view').innerHTML = table(['Station', 'Charger', 'Category', 'Note', 'Reported by', 'When', 'Status', 'Update'], faults.map((f) => `<tr><td><b>${esc(f.stationName)}</b></td><td>${esc(f.chargerId || '—')}</td><td>${esc(f.category.replace(/_/g, ' '))}</td><td>${esc(f.note)}</td><td>${esc(f.userName)}</td><td>${dt(f.createdAt)}</td><td>${badge(f.status)}</td><td><select onchange="setFault('${f.id}',this.value)">${['open', 'in_progress', 'resolved'].map((s) => `<option ${s === f.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`));
+  },
+  async rescue() {
+    const { requests, helpers, sos } = await api('/rescue');
+    $('#view').innerHTML = `<div class="card"><h3>Rescue requests</h3>${table(['Requester', 'Need', 'Vehicle', 'SOC', 'Helper', 'ETA', 'Fee', 'Created', 'Status'], requests.map((r) => `<tr><td>${esc(r.userName)}${r.emergency ? ' 🚨' : ''}</td><td>${esc(r.type.replace('_', ' '))}</td><td>${esc(r.vehicle || '')}<div class="muted">${esc(r.regNo || '')}</div></td><td>${r.soc}%</td><td>${esc(r.helper?.name || '—')}</td><td>${r.etaMin ?? '—'} min</td><td>${r.fee ? inr(r.fee) : '—'}</td><td>${dt(r.createdAt)}</td><td>${badge(r.status)}</td></tr>`))}</div>
+      <div class="two"><div class="card"><h3>Helpers (${helpers.length})</h3>${table(['Name', 'Can help with', 'Vehicle', 'Rating', 'Rescues'], helpers.map((h) => `<tr><td>${esc(h.name)}<div class="muted">${esc(h.role)}${h.sim ? ' · simulated' : ''}</div></td><td>${h.capabilities.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</td><td>${esc(h.vehicle || '')}</td><td>${h.rating ?? '—'}</td><td>${h.rescues ?? 0}</td></tr>`))}</div>
+      <div class="card"><h3>SOS alerts</h3>${table(['User', 'Location', 'Contacts notified', 'When'], sos.map((s) => `<tr><td>${esc(s.userName)}</td><td><a target="_blank" href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=16/${s.lat}/${s.lng}">${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</a></td><td>${esc(s.contactsNotified.join(', ') || '—')}</td><td>${dt(s.createdAt)}</td></tr>`))}</div></div>`;
+  },
+  async swap() {
+    const { packs, requests } = await api('/swap');
+    $('#view').innerHTML = `<div class="card"><h3>Listed spare packs (2W / 3W removable batteries)</h3>${table(['Owner', 'Pack model', 'Area', 'Charge', 'Health (declared)', 'Fee', 'Swaps', 'Status', ''], packs.map((p) => `<tr><td><b>${esc(p.ownerName)}</b>${p.sim ? ' <span class="muted">(sample)</span>' : ''}</td><td>${esc(p.modelName)}</td><td>${esc(p.area)}</td><td>${p.chargePct}%</td><td>${p.sohPct}%</td><td>${inr(p.fee)}</td><td>${p.swaps}</td><td>${p.available ? badge('active') : badge('hidden')}</td><td><button class="sm ${p.available ? 'ghost' : ''}" onclick="toggleSwapPack('${p.id}',${!p.available})">${p.available ? 'Hide' : 'Show'}</button></td></tr>`))}</div>
+      <div class="card"><h3>Swap requests</h3>${table(['Rider', 'Pack owner', 'Model', 'Rider pack', 'Fee', 'Code', 'Created', 'Status'], requests.map((q) => `<tr><td>${esc(q.requesterName)}</td><td>${esc(q.ownerName)}</td><td>${esc(q.modelName)}</td><td>${q.myPackPct}%</td><td>${inr(q.fee)}</td><td>${q.code}</td><td>${dt(q.createdAt)}</td><td>${badge(q.status)}</td></tr>`))}
+      <p class="muted">Phase 2: owner KYC, Bluetooth pack-health verification, deposit escrow, damage claims and partner swap stations.</p></div>`;
+  },
+  async community() {
+    const { chargers, bookings } = await api('/community');
+    $('#view').innerHTML = `<div class="card"><h3>Private charger listings</h3>${table(['Name', 'Host', 'Area', 'Power', 'Price', 'Hours', 'Rating', 'Status', ''], chargers.map((c) => `<tr><td><b>${esc(c.name)}</b>${c.solar ? ' ☀️' : ''}</td><td>${esc(c.hostName)}</td><td>${esc(c.area)}</td><td>${c.powerKw} kW ${esc(c.connector)}</td><td>₹${c.perKwh}/kWh + ₹${c.bookingFee}</td><td>${esc(c.hours)}</td><td>${c.rating}</td><td>${c.approved ? badge('active') : badge('pending')}</td><td><button class="sm ${c.approved ? 'ghost' : ''}" onclick="approveCommunity('${c.id}',${!c.approved})">${c.approved ? 'Hide' : 'Approve'}</button></td></tr>`))}</div>
+      <div class="card"><h3>Community bookings</h3>${table(['User', 'Charger', 'Start', 'Duration', 'Energy', 'Total', 'Status'], bookings.map((b) => `<tr><td>${esc(b.userName)}</td><td>${esc(chargers.find((c) => c.id === b.chargerId)?.name)}</td><td>${dt(b.startAt)}</td><td>${b.durationMin} min</td><td>${b.energyKwh} kWh</td><td>${inr(b.total)}</td><td>${badge(b.status)}</td></tr>`))}</div>`;
+  },
+  async reports() {
+    const r = await api('/reports');
+    $('#view').innerHTML = `<div class="grid"><div class="kpi"><div class="l">Avg energy / session</div><div class="v">${r.avgSessionKwh} kWh</div></div><div class="kpi"><div class="l">DC fast-charge share</div><div class="v">${r.dcShare}%</div></div></div>
+      <div class="two"><div class="card"><h3>Revenue by network (FR21 unified)</h3>${table(['Network', 'Sessions', 'Energy', 'Revenue'], r.byProvider.map((p) => `<tr><td>${esc(p.provider)}</td><td>${p.sessions}</td><td>${p.energy} kWh</td><td>${inr(p.revenue)}</td></tr>`))}</div>
+      <div class="card"><h3>Lowest reliability (needs attention)</h3>${table(['Station', 'Score'], r.lowestReliability.map((s) => `<tr><td>${esc(s.station)}</td><td>${s.score}</td></tr>`))}</div></div>
+      <div class="card"><h3>Top stations by revenue</h3>${table(['Station', 'Sessions', 'Energy', 'Revenue'], r.topStations.map((s) => `<tr><td>${esc(s.station)}</td><td>${s.sessions}</td><td>${s.energy} kWh</td><td>${inr(s.revenue)}</td></tr>`))}</div>`;
+  },
+  async broadcast() {
+    $('#view').innerHTML = `<div class="card" style="max-width:560px"><h3>Send an in-app notification to all users</h3><label>Title</label><input id="bt" maxlength="80" placeholder="e.g. Heavy rain alert"><label>Message</label><textarea id="bb" rows="4" maxlength="300" placeholder="Short message"></textarea><div style="margin-top:12px"><button onclick="sendBroadcast()">Send</button></div><p class="muted">Phase 2 adds push notifications (FCM) for the same messages.</p></div>`;
+  },
+  async system() {
+    const s = await api('/system');
+    $('#view').innerHTML = `<div class="two"><div class="card"><h3>Integrations (switches for Phase 2)</h3>${table(['Setting', 'Value'], Object.entries(s.env).map(([k, v]) => `<tr><td><code>${k}</code></td><td>${esc(v)}</td></tr>`))}<p class="muted">Change these in <code>backend/.env</code> or the Render dashboard, then restart.</p></div>
+      <div class="card"><h3>Demo data</h3><p>Data file: <code>${esc(s.dataFile)}</code></p><p>Seeded: ${dt(s.seededAt)} · Uptime ${Math.round(s.uptimeSec / 60)} min · Charging speed ×${s.demoSpeed}</p><button class="bad" onclick="resetData()">Reset all demo data</button><p class="muted">Restores the original sample stations, users, history and bookings. Anything created during testing is removed.</p></div></div>`;
+  },
+};
+// actions
+function reviewVehicle(i) {
+  const v = window._vlist[i];
+  modal(`<h3>${esc(v.make)} ${esc(v.model)} · ${esc(v.verification.regNo || v.regNo)}</h3><p class="muted">Owner on profile: <b>${esc(v.owner)}</b> · Owner on RC: <b>${esc(v.verification.ownerName || '—')}</b></p>
+    ${v.verification.docImage ? `<img class="doc" src="${v.verification.docImage.startsWith('data:') ? v.verification.docImage : 'data:image/jpeg;base64,' + v.verification.docImage}">` : '<p class="muted">No document image (seeded record).</p>'}
+    <label>Note to user (for rejection)</label><input id="vn" placeholder="e.g. RC photo is blurred">
+    <div class="row" style="margin-top:14px"><button onclick="decide('${v.id}','approve')">Approve</button><button class="bad" onclick="decide('${v.id}','reject')">Reject</button><button class="ghost" onclick="closeModal()">Close</button></div>`);
+}
+async function decide(id, decision) { try { await api('/verifications/' + id, { method: 'POST', body: { decision, note: $('#vn')?.value } }); closeModal(); toast(decision === 'approve' ? 'Vehicle verified' : 'Rejected'); show('verifications'); refreshCounts(); } catch (e) { toast(e.message); } }
+async function setUser(id, status) { await api('/users/' + id, { method: 'PUT', body: { status } }); toast('User ' + status); show('users'); }
+async function credit(id) { const a = prompt('Credit amount (₹)', '200'); if (!a) return; await api('/users/' + id, { method: 'PUT', body: { walletCredit: +a } }); toast('Wallet credited'); show('users'); }
+function chargerStatus(sid, cid, cur) {
+  modal(`<h3>Charger ${esc(cid)}</h3><label>Set status</label><select id="cs">${['available', 'occupied', 'reserved', 'faulty'].map((s) => `<option ${s === cur ? 'selected' : ''}>${s}</option>`).join('')}</select><label><input type="checkbox" id="cl" style="width:auto"> Lock (simulator won't change it)</label><div class="row" style="margin-top:14px"><button onclick="saveCharger('${sid}','${cid}')">Save</button><button class="ghost" onclick="closeModal()">Cancel</button></div>`);
+}
+async function saveCharger(sid, cid) { await api(`/stations/${sid}/chargers/${cid}`, { method: 'PUT', body: { status: $('#cs').value, lock: $('#cl').checked } }); closeModal(); toast('Charger updated'); show('stations'); }
+function editStation(id) {
+  const s = window._st.find((x) => x.id === id); const t = s.tariff;
+  modal(`<h3>${esc(s.name)}</h3><div class="two"><div><label>DC ₹/kWh</label><input id="t1" value="${t.perKwhDc}"></div><div><label>AC ₹/kWh</label><input id="t2" value="${t.perKwhAc}"></div><div><label>Service fee ₹</label><input id="t3" value="${t.serviceFee}"></div><div><label>Parking fee ₹</label><input id="t4" value="${t.parkingFee}"></div><div><label>Off-peak discount %</label><input id="t5" value="${t.offPeakDiscountPct}"></div><div><label>Idle fee ₹/min</label><input id="t6" value="${t.idleFeePerMin}"></div></div><label><input type="checkbox" id="ta" style="width:auto" ${s.active ? 'checked' : ''}> Station visible in app</label><div class="row" style="margin-top:14px"><button onclick="saveStation('${id}')">Save</button><button class="ghost" onclick="closeModal()">Cancel</button></div>`);
+}
+async function saveStation(id) { try { await api('/stations/' + id, { method: 'PUT', body: { active: $('#ta').checked, tariff: { perKwhDc: $('#t1').value, perKwhAc: $('#t2').value, serviceFee: $('#t3').value, parkingFee: $('#t4').value, offPeakDiscountPct: $('#t5').value, idleFeePerMin: $('#t6').value } } }); closeModal(); toast('Tariff saved'); show('stations'); } catch (e) { toast(e.message); } }
+function newStation() {
+  modal(`<h3>Add station</h3><label>Name</label><input id="n1"><label>Area</label><input id="n2" value="Chennai"><div class="two"><div><label>Latitude</label><input id="n3" value="13.05"></div><div><label>Longitude</label><input id="n4" value="80.25"></div><div><label>Chargers</label><input id="n5" value="2"></div><div><label>Power kW</label><input id="n6" value="60"></div><div><label>Network</label><select id="n7">${['zapgrid', 'amphub', 'voltway', 'greencharge', 'plugpoint'].map((p) => `<option>${p}</option>`).join('')}</select></div><div><label>Solar %</label><input id="n8" value="0"></div></div><div class="row" style="margin-top:14px"><button onclick="createStation()">Create</button><button class="ghost" onclick="closeModal()">Cancel</button></div>`);
+}
+async function createStation() { try { await api('/stations', { method: 'POST', body: { name: $('#n1').value, area: $('#n2').value, lat: +$('#n3').value, lng: +$('#n4').value, chargers: +$('#n5').value, powerKw: +$('#n6').value, provider: $('#n7').value, solarPct: +$('#n8').value } }); closeModal(); toast('Station created'); show('stations'); } catch (e) { toast(e.message); } }
+async function cancelBooking(id) { if (!confirm('Cancel this booking and refund the reservation fee?')) return; await api(`/bookings/${id}/cancel`, { method: 'POST', body: {} }); toast('Booking cancelled'); show('bookings'); }
+async function setFault(id, status) { await api('/faults/' + id, { method: 'PUT', body: { status } }); toast('Fault ' + status.replace('_', ' ')); refreshCounts(); }
+async function toggleSwapPack(id, available) { await api('/swap/packs/' + id, { method: 'PUT', body: { available } }); toast(available ? 'Pack visible' : 'Pack hidden'); show('swap'); }
+async function approveCommunity(id, approved) { await api('/community/' + id, { method: 'PUT', body: { approved } }); toast(approved ? 'Listing approved' : 'Listing hidden'); show('community'); }
+async function sendBroadcast() { try { const r = await api('/broadcast', { method: 'POST', body: { title: $('#bt').value, body: $('#bb').value } }); toast(`Sent to ${r.sent} users`); $('#bt').value = $('#bb').value = ''; } catch (e) { toast(e.message); } }
+async function resetData() { if (!confirm('Reset ALL demo data? This cannot be undone.')) return; await api('/reset', { method: 'POST', body: {} }); toast('Demo data reset'); show('overview'); }
+if (TOKEN) boot();
+</script>
+</body>
+</html>

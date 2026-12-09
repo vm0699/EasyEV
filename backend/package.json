@@ -1,0 +1,18 @@
+{
+  "name": "easyev-backend",
+  "version": "1.0.0",
+  "description": "EasyEV Phase 1 backend: REST API, data store, simulators and web admin dashboard",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "reset": "node server.js --reset-only"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,36 @@
+# Render Blueprint for the EasyEV API + admin dashboard.
+# Deploy: push the EasyEV folder to GitHub, then Render → New → Blueprint → pick the repo (this file must be at the repo root).
+services:
+  - type: web
+    name: easyev-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false          # set in the Render dashboard
+      - key: SHOW_DEV_OTP
+        value: "true"
+      - key: DEMO_SPEED
+        value: "60"
+      - key: SMS_PROVIDER
+        value: console
+      - key: PAYMENT_GATEWAY
+        value: simulated
+      - key: DATA_DIR
+        value: /tmp/easyev-data
+    # Free instances have no persistent disk: data reseeds on every restart (fine for demos).
+    # On a paid instance, add a disk and set DATA_DIR to its mount path:
+    # disk:
+    #   name: easyev-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
