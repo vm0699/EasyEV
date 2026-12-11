@@ -40,7 +40,7 @@ class FamilyScreen extends StatelessWidget {
             child: ListView(padding: const EdgeInsets.all(16), children: [
               Container(
                 padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF581C87), Color(0xFF9333EA)]), borderRadius: BorderRadius.circular(22)),
+                decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(f.s('name'), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 4),

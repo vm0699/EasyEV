@@ -7,13 +7,11 @@ import '../core/json.dart';
 import '../core/nav.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
-import 'charging.dart';
+import 'booking.dart';
+import 'charge_log.dart';
 import 'community.dart';
-import 'explore.dart';
-import 'family.dart';
 import 'history.dart';
 import 'profile.dart';
-import 'radar.dart';
 import 'rescue.dart';
 import 'shell.dart';
 import 'smart.dart';
@@ -23,6 +21,7 @@ import 'trip.dart';
 import 'vehicle.dart';
 import 'weather.dart';
 
+/// Minimal home: your EV, one search, today's weather, eight features and the best charger nearby.
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
   @override
@@ -32,9 +31,7 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   J? weather;
   J? risk;
-  List<J> recs = [];
-  J? budget;
-  bool loading = true;
+  J? best;
 
   @override
   void initState() {
@@ -48,20 +45,16 @@ class _HomeTabState extends State<HomeTab> {
       await app.loadMe();
       final res = await Future.wait([
         app.api.get('/weather', app.loc),
-        app.api.post('/weather/drive-risk', {...app.loc, 'area': 'Velachery','departAt': DateTime.now().add(const Duration(hours: 1)).toUtc().toIso8601String()}),
+        app.api.post('/weather/drive-risk', {...app.loc, 'area': 'Velachery', 'departAt': DateTime.now().add(const Duration(hours: 1)).toUtc().toIso8601String()}),
         if (app.activeVehicle != null) app.api.post('/recommendations', {...app.loc}) else Future.value(<String, dynamic>{}),
-        app.api.get('/budget'),
       ]);
       if (!mounted) return;
       setState(() {
         weather = res[0].m('now');
         risk = res[1];
-        recs = res[2].l('results').take(3).toList();
-        budget = res[3];
-        loading = false;
+        best = res[2].l('results').firstOrNull;
       });
     } catch (e) {
-      if (mounted) setState(() => loading = false);
       if (mounted) snack(context, '$e', error: true);
     }
   }
@@ -69,128 +62,202 @@ class _HomeTabState extends State<HomeTab> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final v = app.activeVehicle;
+    final hint = Theme.of(context).hintColor;
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 28), children: [
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Hi ${app.firstName.isEmpty ? 'there' : app.firstName} 👋', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+                Text('Hi ${app.firstName.isEmpty ? 'there' : app.firstName}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
                 const SizedBox(height: 2),
-                InkWell(
-                  onTap: () => push(context, const SettingsScreen()),
-                  child: Row(children: [
-                    Icon(app.locationIsReal ? Icons.my_location_rounded : Icons.location_on_rounded, size: 15, color: Theme.of(context).hintColor),
-                    const SizedBox(width: 4),
-                    Text(app.locationIsReal ? 'Your GPS location · Chennai' : 'Demo location · Guindy, Chennai', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5)),
-                  ]),
-                ),
+                Row(children: [
+                  Icon(app.locationIsReal ? Icons.my_location_rounded : Icons.location_on_outlined, size: 14, color: hint),
+                  const SizedBox(width: 4),
+                  Text(app.locationIsReal ? 'Chennai · your location' : 'Guindy, Chennai · demo location', style: TextStyle(color: hint, fontSize: 12.5)),
+                ]),
               ]),
             ),
-            IconButton.filledTonal(
-              onPressed: () => push(context, const NotificationsScreen()).then((_) => app.refreshQuiet()),
-              icon: Badge(isLabelVisible: app.unread > 0, label: Text('${app.unread}'), child: const Icon(Icons.notifications_none_rounded)),
+            _circleButton(
+              context,
+              Badge(isLabelVisible: app.unread > 0, label: Text('${app.unread}'), child: const Icon(Icons.notifications_none_rounded)),
+              () => push(context, const NotificationsScreen()).then((_) => app.refreshQuiet()),
             ),
           ]),
-          const SizedBox(height: 14),
-          if (app.activeSessionId != null)
-            Panel(
-              color: kBrand.withValues(alpha: .12),
-              onTap: () => push(context, const LiveSessionScreen()).then((_) => _load()),
-              child: const Row(children: [
-                Icon(Icons.bolt_rounded, color: kBrand, size: 30),
-                SizedBox(width: 12),
-                Expanded(child: Text('Charging in progress\nTap to see live status', style: TextStyle(fontWeight: FontWeight.w700))),
-                Icon(Icons.chevron_right_rounded),
-              ]),
-            ),
-          if (app.activeSessionId != null) const SizedBox(height: 12),
-          _vehicleCard(context, v),
+          const SizedBox(height: 18),
+          _vehicleCard(context, app.activeVehicle),
           const SizedBox(height: 12),
-          if (risk != null) _riskCard(context),
-          const SizedBox(height: 12),
-          Panel(
-            color: const Color(0xFF0D9488).withValues(alpha: .1),
-            onTap: () => push(context, const SwapScreen()),
-            child: const Row(children: [
-              IconCircle(Icons.swap_horiz_rounded, Color(0xFF0D9488), size: 46),
-              SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('C2C Battery Swap', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                Text('Scooter or e-rickshaw running low? Swap packs with a neighbour in minutes.', style: TextStyle(fontSize: 12.5)),
-              ])),
-              Icon(Icons.chevron_right_rounded),
-            ]),
+          _search(context),
+          if (weather != null && risk != null) ...[const SizedBox(height: 12), _weatherRow(context)],
+          const SizedBox(height: 22),
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: .86,
+            children: [
+              FeatureTile(Icons.auto_awesome_rounded, 'Smart pick', () => push(context, const RecommendScreen())),
+              FeatureTile(Icons.alt_route_rounded, 'Trip planner', () => push(context, const TripPlannerScreen())),
+              FeatureTile(Icons.health_and_safety_rounded, 'Rescue', () => push(context, const RescueScreen())),
+              FeatureTile(Icons.swap_horiz_rounded, 'Battery swap', () => push(context, const SwapScreen())),
+              FeatureTile(Icons.thunderstorm_outlined, 'Weather', () => push(context, const WeatherRiskScreen(area: 'Velachery'))),
+              FeatureTile(Icons.battery_charging_full_rounded, 'Battery care', () => push(context, const BatteryScreen())),
+              FeatureTile(Icons.people_alt_outlined, 'Community', () => push(context, const CommunityScreen())),
+              FeatureTile(Icons.insights_rounded, 'Spending', () => push(context, const SpendingScreen())),
+            ],
           ),
-          const SectionHeader('Quick actions'),
-          _actions(context),
-          SectionHeader('Recommended for you', action: 'Smart pick', onAction: () => push(context, const RecommendScreen())),
-          if (loading) const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
-          if (!loading && recs.isEmpty) const EmptyBox(icon: Icons.ev_station_outlined, title: 'No recommendations yet', subtitle: 'Add your EV to get personalised suggestions.'),
-          for (final r in recs) ...[
-            StationTile(r.m('station'), extra: 'Score ${r.i('score')}', onTap: () => push(context, StationDetailScreen(stationId: r.m('station').s('id')))),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-              child: Text('✓ ${r.ls('reasons').take(2).join('  ✓ ')}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
-            ),
-          ],
-          if (budget != null) ...[
-            SectionHeader('This month', action: 'Budget', onAction: () => push(context, const BudgetScreen())),
-            _budgetCard(context),
+          if (best != null) ...[
+            SectionHeader('Best charger nearby', action: 'See all', onAction: () => push(context, const RecommendScreen())),
+            _bestCard(context, best!),
           ],
         ]),
       ),
     );
   }
 
+  Widget _circleButton(BuildContext context, Widget child, VoidCallback onTap) => Material(
+        shape: CircleBorder(side: BorderSide(color: Theme.of(context).colorScheme.outline)),
+        color: Theme.of(context).colorScheme.surface,
+        child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: Padding(padding: const EdgeInsets.all(11), child: child)),
+      );
+
   Widget _vehicleCard(BuildContext context, J? v) {
     if (v == null) {
-      return Panel(
+      return InkWell(
+        borderRadius: BorderRadius.circular(24),
         onTap: () => push(context, const AddVehicleScreen()).then((_) => _load()),
-        child: const Row(children: [Icon(Icons.add_circle_outline_rounded, size: 36, color: kBrand), SizedBox(width: 12), Expanded(child: Text('Add your EV to get started', style: TextStyle(fontWeight: FontWeight.w700)))]),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
+          child: const Row(children: [
+            Icon(Icons.add_circle_outline_rounded, size: 32, color: kLime),
+            SizedBox(width: 12),
+            Expanded(child: Text('Add your EV to get started', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
+          ]),
+        ),
       );
     }
     final soc = v.i('soc');
     final range = (v.d('batteryKwh') * soc / 100 / v.d('effKwhPer100', 15) * 100).round();
-    final verified = v.m('verification').s('status');
+    final verified = v.m('verification').s('status') == 'verified';
+    final low = soc <= 20;
     return Container(
-      decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF064E3B), Color(0xFF0FA968)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22)),
-      padding: const EdgeInsets.all(18),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${v.s('make')} ${v.s('model')}', style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 2),
-            Text('${v.s('regNo', 'No reg. no.')} · ${v.d('batteryKwh')} kWh', style: const TextStyle(color: Colors.white70)),
-            const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              _pill(verified == 'verified' ? 'Verified' : verified == 'pending' ? 'Verification pending' : 'Not verified', verified == 'verified' ? Icons.verified_rounded : Icons.info_outline_rounded),
-              _pill('~$range km range', Icons.route_rounded),
-            ]),
-            const SizedBox(height: 12),
-            Row(children: [
-              _btn('Update %', () => _updateSoc(context, v)),
-              const SizedBox(width: 8),
-              _btn('My EVs', () => push(context, const GarageScreen()).then((_) => _load())),
-            ]),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+      decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('${v.s('make')} ${v.s('model')}', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (verified) const LimeBadge('Verified'),
+          if (!verified)
+            InkWell(
+              onTap: () => push(context, VerificationScreen(vehicle: v)).then((_) => _load()),
+              child: const Text('Verify RC ›', style: TextStyle(color: kLime, fontWeight: FontWeight.w700, fontSize: 12.5)),
+            ),
+        ]),
+        Text('${v.s('regNo', 'No reg. no.')} · ${v.d('batteryKwh')} kWh', style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
+        const SizedBox(height: 14),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('$soc', style: const TextStyle(color: Colors.white, fontSize: 54, fontWeight: FontWeight.w900, letterSpacing: -2.5, height: .95)),
+          const Padding(padding: EdgeInsets.only(bottom: 6, left: 2), child: Text('%', style: TextStyle(color: Colors.white70, fontSize: 20, fontWeight: FontWeight.w700))),
+          const Spacer(),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('~$range km', style: TextStyle(color: low ? kDanger : kLime, fontSize: 20, fontWeight: FontWeight.w800)),
+            const Text('estimated range', style: TextStyle(color: Colors.white54, fontSize: 12)),
           ]),
-        ),
-        ScoreRing(value: soc / 100, center: '$soc%', sub: 'battery', color: Colors.white, size: 92),
+        ]),
+        const SizedBox(height: 12),
+        ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: soc / 100, minHeight: 6, color: low ? kDanger : kLime, backgroundColor: Colors.white12)),
+        const SizedBox(height: 14),
+        Row(children: [
+          _heroButton('Update %', Icons.tune_rounded, () => _updateSoc(context, v)),
+          const SizedBox(width: 8),
+          _heroButton('Log a charge', Icons.edit_note_rounded, () => push(context, const LogChargeScreen()).then((_) => _load())),
+          const Spacer(),
+          IconButton(tooltip: 'My EVs', onPressed: () => push(context, const GarageScreen()).then((_) => _load()), icon: const Icon(Icons.garage_outlined, color: Colors.white70)),
+        ]),
       ]),
     );
   }
 
-  Widget _pill(String t, IconData i) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(20)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, color: Colors.white, size: 13), const SizedBox(width: 4), Text(t, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600))]),
+  Widget _heroButton(String t, IconData i, VoidCallback f) => Material(
+        color: Colors.white.withValues(alpha: .08),
+        shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: f,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 16, color: Colors.white), const SizedBox(width: 6), Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5))]),
+          ),
+        ),
       );
-  Widget _btn(String t, VoidCallback f) => InkWell(
-        onTap: f,
-        child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), child: Text(t, style: const TextStyle(color: kBrandDark, fontWeight: FontWeight.w700, fontSize: 12.5))),
-      );
+
+  Widget _search(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: cs.surface,
+      shape: StadiumBorder(side: BorderSide(color: cs.outline)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () => shellTab.value = 1,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
+          child: Row(children: [
+            Icon(Icons.search_rounded, color: Theme.of(context).hintColor),
+            const SizedBox(width: 10),
+            Expanded(child: Text('Find a charger near you', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15))),
+            Container(width: 40, height: 40, decoration: const BoxDecoration(color: kLime, shape: BoxShape.circle), child: const Icon(Icons.arrow_forward_rounded, color: kInk)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _weatherRow(BuildContext context) {
+    final w = weather!;
+    final level = risk!.s('level');
+    final c = threatColor(level);
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      onTap: () => push(context, const WeatherRiskScreen(area: 'Velachery')),
+      child: Row(children: [
+        Icon(w.d('rainMm') > 1 ? Icons.thunderstorm_outlined : Icons.wb_sunny_outlined, color: c),
+        const SizedBox(width: 10),
+        Expanded(child: Text('${w.d('tempC').round()}°C · ${w.s('condition')}', style: const TextStyle(fontWeight: FontWeight.w700))),
+        Tag('$level risk', color: c),
+        const Icon(Icons.chevron_right_rounded),
+      ]),
+    );
+  }
+
+  Widget _bestCard(BuildContext context, J r) {
+    final s = r.m('station');
+    final (cost, minutes) = perStep(r.m('estimate'));
+    return Panel(
+      onTap: () => push(context, StationDetailScreen(stationId: s.s('id'))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.s('name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text('${s.s('area')} · ${km(r.d('distanceKm'))} · ${s.i('freeCount')}/${s.i('compatibleCount')} free', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+          ])),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(inr(cost), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            Text('per 10% · ${mins(minutes)}', style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+          ]),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: () => openNavigation(s.d('lat'), s.d('lng')), child: const Text('Navigate'))),
+          const SizedBox(width: 8),
+          Expanded(child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => push(context, BookingCreateScreen(stationId: s.s('id'), chargerId: r.s('chargerId'))), child: const Text('Reserve'))),
+        ]),
+      ]),
+    );
+  }
 
   Future<void> _updateSoc(BuildContext context, J v) async {
     double soc = v.d('soc');
@@ -198,11 +265,11 @@ class _HomeTabState extends State<HomeTab> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-          title: const Text('Current battery level'),
+          title: const Text('Battery level now'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('${soc.round()}%', style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900)),
+            Text('${soc.round()}%', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900)),
             Slider(value: soc, min: 1, max: 100, divisions: 99, onChanged: (x) => set(() => soc = x)),
-            Text('Phase 2 reads this automatically from the car (telematics).', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor), textAlign: TextAlign.center),
+            Text('Enter what your dashboard shows. Phase 2 reads it from the car automatically.', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor), textAlign: TextAlign.center),
           ]),
           actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save'))],
         ),
@@ -214,95 +281,5 @@ class _HomeTabState extends State<HomeTab> {
         await _load();
       });
     }
-  }
-
-  Widget _riskCard(BuildContext context) {
-    final r = risk!;
-    final level = r.s('level');
-    final c = threatColor(level);
-    final w = weather ?? {};
-    return Panel(
-      color: c.withValues(alpha: .10),
-      onTap: () => push(context, const WeatherRiskScreen(area: 'Velachery')),
-      child: Row(children: [
-        IconCircle(Icons.thunderstorm_rounded, c, size: 46),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Text('${w.d('tempC').round()}°C · ${w.s('condition')}', style: const TextStyle(fontWeight: FontWeight.w800)),
-              const Spacer(),
-              Tag('$level risk', color: c),
-            ]),
-            const SizedBox(height: 4),
-            Text('Velachery trip: ${r.s('verdict')}', style: const TextStyle(fontSize: 12.5), maxLines: 3, overflow: TextOverflow.ellipsis),
-          ]),
-        ),
-      ]),
-    );
-  }
-
-  Widget _actions(BuildContext context) {
-    final items = <(IconData, String, Color, VoidCallback)>[
-      (Icons.map_rounded, 'Find charger', kBrand, () => shellTab.value = 1),
-      (Icons.auto_awesome_rounded, 'Smart pick', kPurple, () => push(context, const RecommendScreen())),
-      (Icons.radar_rounded, 'Charger Radar', kInfo, () => push(context, const RadarScreen())),
-      (Icons.health_and_safety_rounded, 'Rescue Circle', kDanger, () => push(context, const RescueScreen())),
-      (Icons.swap_horiz_rounded, 'Battery swap', const Color(0xFF0D9488), () => push(context, const SwapScreen())),
-      (Icons.alt_route_rounded, 'Trip planner', const Color(0xFF0891B2), () => push(context, const TripPlannerScreen())),
-      (Icons.thunderstorm_rounded, 'Weather risk', const Color(0xFFEA580C), () => push(context, const WeatherRiskScreen())),
-      (Icons.battery_charging_full_rounded, 'Battery care', const Color(0xFF16A34A), () => push(context, const BatteryScreen())),
-      (Icons.compare_arrows_rounded, 'Compare cost', kPurple, () => push(context, const CompareScreen())),
-      (Icons.savings_rounded, 'Budget', kAccent, () => push(context, const BudgetScreen())),
-      (Icons.wb_sunny_rounded, 'Climate tips', const Color(0xFFF97316), () => push(context, const ClimateScreen())),
-      (Icons.people_alt_rounded, 'Community', const Color(0xFF0D9488), () => push(context, const CommunityScreen())),
-      (Icons.local_mall_rounded, 'Charge & shop', const Color(0xFFDB2777), () => push(context, const ActivityScreen())),
-      (Icons.solar_power_rounded, 'Green charging', const Color(0xFF059669), () => push(context, const GreenScreen())),
-      (Icons.hub_rounded, 'All networks', kInfo, () => push(context, const ProvidersScreen())),
-      (Icons.family_restroom_rounded, 'Family', const Color(0xFF9333EA), () => push(context, const FamilyScreen())),
-      (Icons.history_rounded, 'History', const Color(0xFF475569), () => push(context, const HistoryScreen())),
-    ];
-    return GridView.count(
-      crossAxisCount: 4,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 8,
-      childAspectRatio: .82,
-      children: [
-        for (final it in items)
-          InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: it.$4,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Container(width: 52, height: 52, decoration: BoxDecoration(color: it.$3.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)), child: Icon(it.$1, color: it.$3)),
-              const SizedBox(height: 6),
-              Text(it.$2, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-            ]),
-          ),
-      ],
-    );
-  }
-
-  Widget _budgetCard(BuildContext context) {
-    final b = budget!;
-    final pct = b.m('pct').i('month');
-    final st = b.m('status').s('month');
-    final c = st == 'over' ? kDanger : st == 'warning' ? kWarn : kBrand;
-    return Panel(
-      onTap: () => push(context, const BudgetScreen()),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text(inr(b.m('spent').d('month')), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-          Text('  of ${inr(b.m('budget').d('monthly'))}', style: TextStyle(color: Theme.of(context).hintColor)),
-          const Spacer(),
-          Tag('$pct%', color: c),
-        ]),
-        const SizedBox(height: 10),
-        ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (pct / 100).clamp(0, 1), minHeight: 10, color: c, backgroundColor: c.withValues(alpha: .15))),
-        const SizedBox(height: 8),
-        Text('Projected month end: ${inr(b.d('projectedMonth'))} · ${b.i('sessionsThisMonth')} sessions', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
-      ]),
-    );
   }
 }

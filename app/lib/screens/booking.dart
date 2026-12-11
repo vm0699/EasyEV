@@ -10,7 +10,7 @@ import '../core/json.dart';
 import '../core/nav.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
-import 'charging.dart';
+import 'charge_log.dart';
 import 'shell.dart';
 import 'smart.dart';
 import 'station.dart';
@@ -375,7 +375,7 @@ class _BookingsTabState extends State<BookingsTab> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Panel(child: Row(children: [
-                        const IconCircle(Icons.home_rounded, Color(0xFF0D9488)),
+                        const IconCircle(Icons.home_rounded, kBrand),
                         const SizedBox(width: 12),
                         Expanded(child: Text('${b.s('chargerName')}\n${fmtDate(b.s('startAt'))} · ${mins(b.i('durationMin'))}', style: const TextStyle(fontWeight: FontWeight.w600))),
                         Text(inr(b.d('total')), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -428,7 +428,7 @@ class BookingDetailScreen extends StatelessWidget {
           return ListView(padding: const EdgeInsets.all(16), children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF064E3B), kBrand]), borderRadius: BorderRadius.circular(22)),
+              decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
               child: Column(children: [
                 const Text('Show this code at the charger', style: TextStyle(color: Colors.white70)),
                 const SizedBox(height: 6),
@@ -451,7 +451,7 @@ class BookingDetailScreen extends StatelessWidget {
             Text(b.b('freeCancel') ? 'Free cancellation until 30 minutes before start.' : b.s('status') == 'confirmed' ? 'Starts within 30 minutes: cancelling now forfeits the ₹50 fee.' : '', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
             const SizedBox(height: 14),
             if (b.b('canStart')) ...[
-              FilledButton.icon(onPressed: () => push(context, StartChargingScreen(stationId: b.s('stationId'), chargerId: b.s('chargerId'))).then((_) => reload()), icon: const Icon(Icons.bolt_rounded), label: const Text('Start charging')),
+              FilledButton.icon(onPressed: () => push(context, LogChargeScreen(stationId: b.s('stationId'), stationName: b.s('stationName'), bookingId: bookingId)).then((_) => reload()), icon: const Icon(Icons.edit_note_rounded), label: const Text('Charged? Log this charge')),
               const SizedBox(height: 10),
             ],
             OutlinedButton.icon(onPressed: () => openNavigation(b.d('lat'), b.d('lng')), icon: const Icon(Icons.navigation_rounded), label: const Text('Navigate to station')),

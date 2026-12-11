@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/json.dart';
+import '../core/nav.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
+import 'station.dart';
 
-/// Novelty: Drive-Window Weather Risk Forecast — "can I drive there later today?"
+/// Weather: current conditions, drive-window risk (novelty) and climate-aware charging tips (FR12) in one screen.
 class WeatherRiskScreen extends StatefulWidget {
   final String? area;
   const WeatherRiskScreen({super.key, this.area});
@@ -20,6 +22,7 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
   String dest = 'Velachery';
   int departIn = 0; // hours from now
   J? result;
+  J? climate;
   bool loading = false;
   String? error;
   static const areas = ['Velachery', 'Pallikaranai', 'T. Nagar', 'Medavakkam', 'Tambaram', 'Adyar', 'Sholinganallur', 'Guindy', 'Anna Nagar', 'Porur'];
@@ -28,7 +31,9 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
   void initState() {
     super.initState();
     dest = widget.area ?? 'Velachery';
-    context.read<AppState>().api.get('/places').then((r) => setState(() => places = r.l('places'))).catchError((_) {});
+    final app = context.read<AppState>();
+    app.api.get('/places').then((r) => setState(() => places = r.l('places'))).catchError((_) {});
+    app.api.get('/climate', app.loc).then((r) { if (mounted) setState(() => climate = r); }).catchError((_) {});
     _check();
   }
 
@@ -63,9 +68,11 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
   Widget build(BuildContext context) {
     final options = {...areas, ...places.where((p) => p.s('region') != 'Chennai').map((p) => p.s('name'))}.toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Drive-window weather risk')),
+      appBar: AppBar(title: const Text('Weather')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('Where are you driving?', style: const TextStyle(fontWeight: FontWeight.w800)),
+        if (climate != null) _now(climate!),
+        const SectionHeader('Can I drive there?'),
+        const Text('Where are you driving?', style: TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: options.contains(dest) ? dest : null,
@@ -84,6 +91,7 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
         FilledButton.icon(onPressed: loading ? null : _check, icon: const Icon(Icons.radar_rounded), label: Text(loading ? 'Checking…' : 'Check drive risk')),
         if (error != null) ErrorBox(message: error!, onRetry: _check),
         if (result != null) ..._result(result!),
+        if (climate != null) ..._tips(climate!),
       ]),
     );
   }
@@ -128,4 +136,33 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
       Text(r.s('source'), style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
     ];
   }
+
+  Widget _now(J c) {
+    final now = c.m('now');
+    final app = context.read<AppState>();
+    final icon = now.d('rainMm') > 1 ? Icons.thunderstorm_rounded : now.d('tempC') >= 33 ? Icons.wb_sunny_rounded : Icons.cloud_rounded;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
+      child: Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [const Icon(Icons.location_on_rounded, color: kLime, size: 16), const SizedBox(width: 4), Text(app.locationIsReal ? 'Your location' : 'Guindy, Chennai', style: const TextStyle(color: Colors.white70))]),
+          const SizedBox(height: 6),
+          Text('${now.d('tempC').round()}°C', style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w900, letterSpacing: -1.5, height: 1)),
+          const SizedBox(height: 6),
+          Text('${now.s('condition')} · feels ${now.d('feelsLikeC').round()}° · humidity ${now.i('humidity')}%', style: const TextStyle(color: Colors.white70)),
+        ])),
+        Icon(icon, color: kLime, size: 56),
+      ]),
+    );
+  }
+
+  List<Widget> _tips(J c) => [
+        const SectionHeader('Charging in this weather'),
+        for (final t in c.ls('tips')) Padding(padding: const EdgeInsets.only(bottom: 8), child: Panel(padding: const EdgeInsets.all(12), child: Row(children: [const Icon(Icons.thermostat_rounded, color: kAccent), const SizedBox(width: 10), Expanded(child: Text(t))]))),
+        if (c.b('preferCovered') && c.l('coveredStations').isNotEmpty) ...[
+          const SectionHeader('Covered stations near you'),
+          for (final s in c.l('coveredStations')) Padding(padding: const EdgeInsets.only(bottom: 8), child: StationTile(s, onTap: () => push(context, StationDetailScreen(stationId: s.s('id'))))),
+        ],
+      ];
 }

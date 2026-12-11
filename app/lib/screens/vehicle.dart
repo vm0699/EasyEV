@@ -249,7 +249,24 @@ class _VerificationScreenState extends State<VerificationScreen> {
               ])
             : ListView(padding: const EdgeInsets.all(16), children: [
                 Text('${widget.vehicle.s('make')} ${widget.vehicle.s('model')}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-                Text('A verified EV builds trust in the Rescue Circle and community charging.', style: TextStyle(color: Theme.of(context).hintColor)),
+                const SizedBox(height: 12),
+                Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Why we check your RC', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  const SizedBox(height: 8),
+                  for (final t in const [
+                    ('What', 'That this EV is registered, matches the number plate, and is in your name (or you drive it).'),
+                    ('Why', 'Other people meet you in person: Rescue Circle helpers, C2C battery-swap partners and community charger hosts only deal with verified owners. It also confirms the battery and connector so cost and range estimates are right.'),
+                    ('How', 'Upload a photo of the RC front. An EasyEV admin compares the registration number, owner name and vehicle model, usually within 24 hours.'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        SizedBox(width: 46, child: Text(t.$1, style: const TextStyle(fontWeight: FontWeight.w800))),
+                        Expanded(child: Text(t.$2, style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor))),
+                      ]),
+                    ),
+                  Text('Without verification you can still find, compare and reserve chargers.', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                ])),
                 const SizedBox(height: 16),
                 TextField(controller: reg, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Registration number', prefixIcon: Icon(Icons.pin_outlined))),
                 const SizedBox(height: 10),

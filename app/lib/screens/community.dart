@@ -45,7 +45,7 @@ class _Find extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: EvMap(zoom: 11.5, interactive: false, markers: [
-                  for (final ch in list) Marker(point: LatLng(ch.d('lat'), ch.d('lng')), width: 36, height: 36, child: GestureDetector(onTap: () => push(context, CommunityDetailScreen(charger: ch)), child: const PinMarker(color: Color(0xFF0D9488), icon: Icons.home_rounded))),
+                  for (final ch in list) Marker(point: LatLng(ch.d('lat'), ch.d('lng')), width: 36, height: 36, child: GestureDetector(onTap: () => push(context, CommunityDetailScreen(charger: ch)), child: const PinMarker(color: kBrand, icon: Icons.home_rounded))),
                 ]),
               ),
             ),
@@ -58,7 +58,7 @@ class _Find extends StatelessWidget {
                 child: Panel(
                   onTap: () => push(context, CommunityDetailScreen(charger: ch)),
                   child: Row(children: [
-                    const IconCircle(Icons.home_rounded, Color(0xFF0D9488), size: 46),
+                    const IconCircle(Icons.home_rounded, kBrand, size: 46),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(ch.s('name'), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -91,7 +91,7 @@ class _Mine extends StatelessWidget {
       load: () => app.api.get('/community/mine'),
       builder: (c, d, reload) => ListView(padding: const EdgeInsets.all(16), children: [
         Panel(
-          color: const Color(0xFF0D9488).withValues(alpha: .1),
+          color: kLime.withValues(alpha: .1),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Earn from your home charger', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),

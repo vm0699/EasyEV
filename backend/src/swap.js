@@ -1,7 +1,7 @@
 // C2C Battery Swap Circle (Phase 1 basic) — removable-battery 2-wheelers / 3-wheelers only.
 // Model: "swap & swap back". The borrower takes the lender's charged pack and leaves their own
 // (same-model) depleted pack as collateral. The lender charges it; they swap back within 24 h.
-// Car packs are NOT swappable (300–600 kg, high voltage, OEM-locked) — cars use V2V/V2L in the Rescue Circle.
+// Car packs are NOT swappable (300–600 kg, high voltage, OEM-locked) — cars are towed to the nearest charger via the Rescue Circle.
 //
 // Phase 1: declared charge % and health, handover code, fee from wallet, simulated lenders accept.
 // Phase 2: Bluetooth BMS read-out of real SOH/charge, KYC, deposit escrow, insurance, damage claims,

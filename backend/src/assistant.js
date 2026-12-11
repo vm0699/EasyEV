@@ -19,7 +19,7 @@ function reply(ctx, message) {
   if (!vehicle) return { reply: 'Add your EV first so I can match connectors and charging speed.', actions: [{ label: 'Add my EV', route: '/vehicle/add' }], cards };
 
   if (/(stuck|breakdown|broke|dead battery|out of charge|0%|sos|rescue|help me|emergency|puncture|flat)/.test(m)) {
-    return { reply: 'Stay safe. Turn on your hazard lights and park away from traffic. I can alert the EV Rescue Circle; nearby EV owners with V2V/portable chargers and partner vans can reach you.', actions: [{ label: 'Open EV Rescue Circle', route: '/rescue' }, { label: 'SOS & share location', route: '/sos' }], cards };
+    return { reply: 'Stay safe. Turn on your hazard lights and park away from traffic. I can alert the EV Rescue Circle; nearby helpers and partner tow vans can reach you and take your EV to the nearest charger.', actions: [{ label: 'Open EV Rescue Circle', route: '/rescue' }, { label: 'SOS & share location', route: '/sos' }], cards };
   }
   const tripCity = m.match(CITY);
   if (/trip|route|drive to|going to|travel/.test(m) || tripCity) {

@@ -121,7 +121,7 @@ function recommend(stations, { lat, lng, vehicle, prefs, radiusKm = 20, openFaul
     if (!reasons.length) reasons.push('Balanced on cost, time and reliability');
     r.reasons = reasons;
   }
-  const sorters = { cost: (a, b) => a.est.total - b.est.total, time: (a, b) => a.totalMin - b.totalMin, distance: (a, b) => a.distanceKm - b.distanceKm };
+  const sorters = { cost: (a, b) => a.est.total - b.est.total, time: (a, b) => a.totalMin - b.totalMin, distance: (a, b) => a.distanceKm - b.distanceKm, green: (a, b) => b.green - a.green || a.distanceKm - b.distanceKm };
   rows.sort(sorters[sortBy] || ((a, b) => b.score - a.score));
   return rows.slice(0, limit);
 }

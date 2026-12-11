@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
-import '../core/nav.dart';
-import 'assistant.dart';
 import 'booking.dart';
 import 'home.dart';
 import 'map_screen.dart';
@@ -44,14 +42,6 @@ class _HomeShellState extends State<HomeShell> {
       valueListenable: shellTab,
       builder: (context, tab, _) => Scaffold(
         body: IndexedStack(index: tab, children: const [HomeTab(), MapTab(), BookingsTab(), WalletTab(), ProfileTab()]),
-        floatingActionButton: tab == 0
-            ? FloatingActionButton.extended(
-                heroTag: 'assistant',
-                onPressed: () => push(context, const AssistantScreen()),
-                icon: const Icon(Icons.auto_awesome_rounded),
-                label: const Text('Ask EasyEV'),
-              )
-            : null,
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) => shellTab.value = i,

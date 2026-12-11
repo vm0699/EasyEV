@@ -11,6 +11,7 @@ import '../core/nav.dart';
 import '../core/theme.dart';
 import '../widgets/map_view.dart';
 import '../widgets/ui.dart';
+import 'radar.dart';
 import 'station.dart';
 
 /// FR19 EV trip planner with intermediate charging stops (weather-aware).
@@ -111,6 +112,14 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
           ),
         ),
       ),
+      const SizedBox(height: 10),
+      FilledButton.icon(
+        onPressed: () => push(context, TripDriveScreen(route: pts, stops: stops, title: 'Drive to ${p.s('toName')}', startSoc: p.d('startSoc'))),
+        icon: const Icon(Icons.navigation_rounded),
+        label: const Text('Start drive · chargers ahead'),
+      ),
+      const SizedBox(height: 4),
+      Text('Shows chargers ahead on the way and warns you when the battery runs low.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
       const SizedBox(height: 12),
       if (!p.b('feasible')) Panel(color: kDanger.withValues(alpha: .1), child: Text(p.s('warning'), style: const TextStyle(fontWeight: FontWeight.w700, color: kDanger))),
       GridView.count(
@@ -155,7 +164,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
       _stopTile(Icons.flag_rounded, kDanger, p.s('toName'), p.has('arriveSoc') ? 'Arrive with ~${p.i('arriveSoc')}%' : ''),
       const SizedBox(height: 8),
       Text(p.s('note'), style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
-      const Phase2Note('Road routing and turn-by-turn navigation, weather-adjusted range, custom reserve, multi-stop trips and one-tap booking of every stop come in Phase 2.'),
+      const Phase2Note('Battery level read live from your car, road routing with turn-by-turn navigation, weather-adjusted range and one-tap booking of every stop come in Phase 2. Today, enter your battery % at the start.'),
     ];
   }
 

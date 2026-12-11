@@ -7,212 +7,210 @@ import '../core/json.dart';
 import '../core/nav.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
-import 'charging.dart';
+import 'booking.dart';
 import 'station.dart';
 
-// =====================================================================
-// FR09 Smart charger selection (multi-criteria)
-// =====================================================================
-class RecommendScreen extends StatefulWidget {
-  const RecommendScreen({super.key});
-  @override
-  State<RecommendScreen> createState() => _RecommendScreenState();
+/// Cost and time for each [step]% of battery, derived from a session estimate.
+(double cost, int minutes) perStep(J est, [int step = 10]) {
+  final span = (est.i('targetSoc') - est.i('startSoc')).clamp(1, 100);
+  return (est.d('energyCost') * 1.18 / span * step, (est.d('minutes') / span * step).round());
 }
 
-class _RecommendScreenState extends State<RecommendScreen> {
-  late Map<String, double> w;
-  double radius = 15;
-  String? sortBy;
-  int version = 0;
-
+// =====================================================================
+// FR09 Smart charger selection + FR05 cost comparison + FR18 green charging
+// =====================================================================
+class RecommendScreen extends StatelessWidget {
+  final String? sortBy;
+  final int tab;
+  const RecommendScreen({super.key, this.sortBy, this.tab = 0});
   @override
-  void initState() {
-    super.initState();
-    final p = context.read<AppState>().user?.m('prefs') ?? {};
-    w = {for (final k in ['cost', 'time', 'reliability', 'battery', 'green']) k: p.d(k, 2)};
-  }
-
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.read<AppState>();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Smart charger pick')),
-      body: Column(children: [
-        SizedBox(
-          height: 44,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-            for (final s in [(null, 'Best match'), ('cost', 'Cheapest'), ('time', 'Fastest'), ('distance', 'Nearest')])
-              Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(s.$2), selected: sortBy == s.$1, onSelected: (_) => setState(() { sortBy = s.$1; version++; }))),
-          ]),
-        ),
-        Expanded(
-          child: AsyncView<J>(
-            key: ValueKey(version),
-            load: () => app.api.post('/recommendations', {...app.loc, 'prefs': w.map((k, v) => MapEntry(k, v.round())), 'radiusKm': radius.round(), 'sortBy': sortBy}),
-            builder: (c, d, reload) {
-              final res = d.l('results');
-              if (res.isEmpty) return const EmptyBox(icon: Icons.search_off_rounded, title: 'No compatible chargers in range', subtitle: 'Increase the search radius.');
-              final v = d.m('vehicle');
-              return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                itemCount: res.length + 1,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (c, i) {
-                  if (i == 0) {
-                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('For your ${v.s('model')} at ${v.i('soc')}% → ${app.user?.m('prefs').i('dailyTargetSoc', 80) ?? 80}%. Simple ranking on cost, time, reliability, battery wear and green energy (equal weights).', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5)),
-                      const Phase2Note('Personal priority weights, learned preferences and ML wait-time prediction come in Phase 2.'),
-                    ]);
-                  }
-                  final r = res[i - 1];
-                  final s = r.m('station');
-                  final e = r.m('estimate');
-                  return Panel(
-                    onTap: () => push(context, StationDetailScreen(stationId: s.s('id'))),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        ScoreRing(value: r.d('score') / 100, center: '${r.i('score')}', size: 52, color: i == 1 ? kBrand : kInfo),
-                        const SizedBox(width: 12),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Row(children: [Flexible(child: Text(s.s('name'), style: const TextStyle(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)), if (i == 1) const Padding(padding: EdgeInsets.only(left: 6), child: Tag('Top pick', color: kBrand))]),
-                          Text('${s.s('area')} · ${s.s('providerName')} · ${km(r.d('distanceKm'))}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
-                        ])),
-                        Text(inr(e.d('total')), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                      ]),
-                      const SizedBox(height: 10),
-                      Row(children: [
-                        _seg('Drive', r.i('driveMin'), kInfo),
-                        _seg('Wait', r.m('wait').i('minutes'), kWarn),
-                        _seg('Charge', e.i('minutes'), kBrand),
-                        const SizedBox(width: 8),
-                        Text('= ${mins(r.i('totalMin'))}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      ]),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 6, runSpacing: 6, children: [
-                        Tag('${r.m('charger').s('connector')} ${r.m('charger').d('powerKw')} kW', color: kInfo),
-                        ReliabilityBadge(r.m('reliability')),
-                        Tag('Wear ${inr(e.d('batteryWearCost'))}', color: e.d('batteryStress') > 1.2 ? kWarn : kBrand, icon: Icons.battery_std_rounded),
-                      ]),
-                      const SizedBox(height: 8),
-                      for (final reason in r.ls('reasons')) Text('✓ $reason', style: const TextStyle(fontSize: 12.5)),
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        Expanded(child: OutlinedButton(onPressed: () => openNavigation(s.d('lat'), s.d('lng')), child: const Text('Navigate'))),
-                        const SizedBox(width: 8),
-                        Expanded(child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => push(context, StartChargingScreen(stationId: s.s('id'), chargerId: r.s('chargerId'))), child: const Text('Charge here'))),
-                      ]),
-                    ]),
-                  );
-                },
-              );
-            },
-          ),
-        ),
-      ]),
-    );
-  }
-
-  Widget _seg(String l, int m, Color c) => Expanded(
-        flex: (m + 4).clamp(4, 120),
-        child: Container(
-          margin: const EdgeInsets.only(right: 2),
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          decoration: BoxDecoration(color: c.withValues(alpha: .14), borderRadius: BorderRadius.circular(6)),
-          child: FittedBox(fit: BoxFit.scaleDown, child: Text(' $l ${m}m ', style: TextStyle(fontSize: 11, color: c, fontWeight: FontWeight.w700))),
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 2,
+        initialIndex: tab,
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Smart pick'), bottom: const TabBar(tabs: [Tab(text: 'Best charger'), Tab(text: 'Cost per 10%')])),
+          body: TabBarView(children: [_BestPick(sortBy: sortBy), const _CostPerStep()]),
         ),
       );
 }
 
-// =====================================================================
-// FR05 Charging cost comparison
-// =====================================================================
-class CompareScreen extends StatefulWidget {
+/// Opens Smart pick on the cost comparison tab.
+class CompareScreen extends StatelessWidget {
   const CompareScreen({super.key});
   @override
-  State<CompareScreen> createState() => _CompareScreenState();
+  Widget build(BuildContext context) => const RecommendScreen(tab: 1);
 }
 
-class _CompareScreenState extends State<CompareScreen> {
-  double start = 20, target = 80;
-  String type = 'all';
-  bool tonight = false;
-  int version = 0;
+class _BestPick extends StatefulWidget {
+  final String? sortBy;
+  const _BestPick({this.sortBy});
+  @override
+  State<_BestPick> createState() => _BestPickState();
+}
+
+class _BestPickState extends State<_BestPick> {
+  String? sortBy;
 
   @override
   void initState() {
     super.initState();
-    start = (context.read<AppState>().activeVehicle?.d('soc') ?? 20).clamp(1, 75);
+    sortBy = widget.sortBy;
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.read<AppState>();
+    return Column(children: [
+      SizedBox(
+        height: 56,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 10, 16, 4), children: [
+          for (final s in [(null, 'Best match', Icons.auto_awesome_rounded), ('cost', 'Cheapest', Icons.currency_rupee_rounded), ('time', 'Fastest', Icons.bolt_rounded), ('green', 'Greenest', Icons.eco_rounded), ('distance', 'Nearest', Icons.near_me_rounded)])
+            Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(avatar: Icon(s.$3, size: 17), showCheckmark: false, label: Text(s.$2), selected: sortBy == s.$1, onSelected: (_) => setState(() => sortBy = s.$1))),
+        ]),
+      ),
+      Expanded(
+        child: AsyncView<J>(
+          key: ValueKey(sortBy),
+          load: () => app.api.post('/recommendations', {...app.loc, 'radiusKm': 15, 'sortBy': sortBy}),
+          builder: (c, d, reload) {
+            final res = d.l('results');
+            if (res.isEmpty) return const EmptyBox(icon: Icons.search_off_rounded, title: 'No compatible chargers nearby');
+            final v = d.m('vehicle');
+            return ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              itemCount: res.length + 1,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (c, i) {
+                if (i == 0) {
+                  return Text(sortBy == 'green'
+                      ? 'Stations powered by solar or wind come first.'
+                      : 'For your ${v.s('model')} at ${v.i('soc')}%. Ranked on cost, time, reliability, battery wear and green energy.', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5));
+                }
+                return _card(context, res[i - 1], i == 1);
+              },
+            );
+          },
+        ),
+      ),
+    ]);
+  }
+
+  Widget _card(BuildContext context, J r, bool top) {
+    final s = r.m('station');
+    final (cost, minutes) = perStep(r.m('estimate'));
+    final green = s.mo('renewable');
+    return Panel(
+      onTap: () => push(context, StationDetailScreen(stationId: s.s('id'))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (top) const Padding(padding: EdgeInsets.only(bottom: 6), child: LimeBadge('Top pick')),
+            Text(s.s('name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text('${s.s('area')} · ${s.s('providerName')} · ${km(r.d('distanceKm'))}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+          ])),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(inr(cost), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text('per 10%', style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+          ]),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          _stat(context, 'Drive', mins(r.i('driveMin'))),
+          _stat(context, 'Wait', r.m('wait').i('minutes') == 0 ? 'None' : mins(r.m('wait').i('minutes'))),
+          _stat(context, '10% in', mins(minutes)),
+          _stat(context, 'Score', '${r.i('score')}'),
+        ]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          Tag('${r.m('charger').s('connector')} ${r.m('charger').d('powerKw')} kW', color: kInfo),
+          ReliabilityBadge(r.m('reliability')),
+          if (green != null) Tag('${green.i('solarPct')}% green', color: kBrand, icon: Icons.eco_rounded),
+        ]),
+        const SizedBox(height: 8),
+        for (final reason in r.ls('reasons').take(2)) Text('✓ $reason', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: OutlinedButton.icon(onPressed: () => openNavigation(s.d('lat'), s.d('lng')), icon: const Icon(Icons.navigation_rounded, size: 18), label: const Text('Navigate'))),
+          const SizedBox(width: 8),
+          Expanded(child: FilledButton.icon(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => push(context, BookingCreateScreen(stationId: s.s('id'), chargerId: r.s('chargerId'))), icon: const Icon(Icons.event_available_rounded, size: 18), label: const Text('Reserve'))),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _stat(BuildContext context, String l, String v) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l, style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+          Text(v, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ]),
+      );
+}
+
+/// FR05: cost and time for every 10% of *your* battery at each station.
+/// Drivers rarely know whether they will stop at 70% or 90%, so we compare per unit of battery instead of a fixed range.
+class _CostPerStep extends StatefulWidget {
+  const _CostPerStep();
+  @override
+  State<_CostPerStep> createState() => _CostPerStepState();
+}
+
+class _CostPerStepState extends State<_CostPerStep> {
+  int step = 10;
+  String type = 'all';
+  bool tonight = false;
 
   @override
   Widget build(BuildContext context) {
     final app = context.read<AppState>();
     final at = tonight ? DateTime.now().copyWith(hour: 22, minute: 30).toUtc().toIso8601String() : null;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Compare charging cost')),
-      body: AsyncView<J>(
-        key: ValueKey('$version$tonight'),
-        load: () => app.api.get('/compare', {...app.loc, 'startSoc': start.round(), 'targetSoc': target.round(), 'at': at}),
-        builder: (c, d, reload) {
-          final rows = d.l('rows').where((r) => type == 'all' || r.s('chargerType') == type).toList();
-          final cheap = d.mo('cheapest');
-          final dear = d.mo('priciest');
-          return ListView(padding: const EdgeInsets.all(16), children: [
-            Panel(child: Column(children: [
-              SocSlider(label: 'From', value: start, min: 1, max: 90, onChanged: (x) => setState(() { start = x; if (target <= x) target = x + 5; })),
-              SocSlider(label: 'To', value: target, min: (start + 1).clamp(2, 100), max: 100, onChanged: (x) => setState(() => target = x)),
-              SwitchListTile(contentPadding: EdgeInsets.zero, value: tonight, onChanged: (v) => setState(() => tonight = v), title: const Text('Charge tonight at 10:30 PM'), subtitle: const Text('Shows off-peak pricing')),
-              Align(alignment: Alignment.centerRight, child: FilledButton.tonal(onPressed: () => setState(() => version++), child: const Text('Compare'))),
-            ])),
-            if (cheap != null && dear != null) ...[
-              const SizedBox(height: 12),
-              Panel(
-                color: kBrand.withValues(alpha: .09),
-                child: Text('Cheapest: ${cheap.s('name')} at ${inr(cheap.d('total'))}. Costliest nearby: ${inr(dear.d('total'))}. You save ${inr(dear.d('total') - cheap.d('total'))} by choosing well.', style: const TextStyle(fontWeight: FontWeight.w600)),
-              ),
-            ],
-            const SectionHeader('Cheapest per network (unified view)'),
-            SizedBox(
-              height: 92,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final p in d.l('byProvider'))
-                  Container(
-                    width: 150,
-                    margin: const EdgeInsets.only(right: 8),
-                    child: Panel(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(p.s('providerName'), style: TextStyle(fontWeight: FontWeight.w800, color: hexColor(p.s('providerColor')))),
-                      Text(inr(p.d('total')), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                      Text('${p.s('chargerType')} · ₹${p.d('ratePerKwh')}/kWh', style: const TextStyle(fontSize: 11)),
-                    ])),
-                  ),
-              ]),
-            ),
-            const SizedBox(height: 6),
-            SegmentedButton<String>(segments: const [ButtonSegment(value: 'all', label: Text('All')), ButtonSegment(value: 'DC', label: Text('DC fast')), ButtonSegment(value: 'AC', label: Text('AC'))], selected: {type}, onSelectionChanged: (s) => setState(() => type = s.first)),
+    return AsyncView<J>(
+      key: ValueKey('$step$tonight'),
+      load: () => app.api.get('/compare', {...app.loc, 'stepPct': step, 'at': at}),
+      builder: (c, d, reload) {
+        final rows = d.l('rows').where((r) => type == 'all' || r.s('chargerType') == type).toList();
+        final cheap = rows.isEmpty ? null : rows.first;
+        final dear = rows.isEmpty ? null : rows.last;
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${d.m('vehicle').s('model')} · ${d.m('vehicle').d('batteryKwh')} kWh battery', style: TextStyle(color: Theme.of(context).hintColor)),
+            const SizedBox(height: 4),
+            Text(perStepLabel(step, d.d('stepKwh')), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.4)),
             const SizedBox(height: 10),
-            for (final r in rows)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Panel(
-                  onTap: () => push(context, StationDetailScreen(stationId: r.s('stationId'))),
-                  padding: const EdgeInsets.all(12),
-                  child: Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(r.s('name'), style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text('${r.s('providerName')} · ${r.s('chargerType')} ${r.d('powerKw')} kW · ${km(r.d('distanceKm'))}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
-                      Text('${r.d('energyKwh')} kWh × ₹${r.d('ratePerKwh')} + fees ${inr(r.d('serviceFee') + r.d('parkingFee'))} + GST ${inr(r.d('gst'))} · ${mins(r.i('minutes'))}', style: const TextStyle(fontSize: 11.5)),
-                    ])),
-                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(inr(r.d('total')), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: r == rows.first ? kBrand : null)),
-                      if (r.b('offPeak')) const Tag('Off-peak', color: kAccent),
-                    ]),
+            Wrap(spacing: 6, children: [
+              for (final x in [10, 20, 30, 50]) ChoiceChip(label: Text('$x%'), selected: step == x, onSelected: (_) => setState(() => step = x)),
+            ]),
+            SwitchListTile(contentPadding: EdgeInsets.zero, value: tonight, onChanged: (v) => setState(() => tonight = v), title: const Text('Charging tonight at 10:30 PM'), subtitle: const Text('Shows off-peak prices')),
+          ])),
+          if (cheap != null && dear != null && cheap != dear) ...[
+            const SizedBox(height: 10),
+            Panel(color: kLime.withValues(alpha: .18), child: Text('Cheapest: ${cheap.s('name')} at ${inr(cheap.d('stepCost'))} for $step%. You save ${inr(dear.d('stepCost') - cheap.d('stepCost'))} over the costliest nearby.', style: const TextStyle(fontWeight: FontWeight.w600))),
+          ],
+          const SizedBox(height: 12),
+          SegmentedButton<String>(segments: const [ButtonSegment(value: 'all', label: Text('All')), ButtonSegment(value: 'DC', label: Text('DC fast')), ButtonSegment(value: 'AC', label: Text('AC'))], selected: {type}, onSelectionChanged: (s) => setState(() => type = s.first)),
+          const SizedBox(height: 10),
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Panel(
+                onTap: () => push(context, StationDetailScreen(stationId: r.s('stationId'))),
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(r.s('name'), style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text('${r.s('providerName')} · ${r.s('chargerType')} ${r.d('powerKw')} kW · ${km(r.d('distanceKm'))}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+                    const SizedBox(height: 2),
+                    Text('₹${r.d('ratePerKwh')}/kWh + GST${r.d('sessionFee') > 0 ? ' · + ${inr(r.d('sessionFee'))} per visit' : ''}${r.b('offPeak') ? ' · off-peak' : ''}', style: const TextStyle(fontSize: 11.5)),
+                  ])),
+                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text(inr(r.d('stepCost')), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: r == rows.first ? kBrand : null)),
+                    Text(mins(r.i('stepMinutes')), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                   ]),
-                ),
+                ]),
               ),
-          ]);
-        },
-      ),
+            ),
+          Text('Energy price includes 18% GST. The per-visit service or parking fee is shown separately because it is paid once, however much you charge.', style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+        ]);
+      },
     );
   }
 }
@@ -243,7 +241,7 @@ class QueueScreen extends StatelessWidget {
                   const Text('Your charger is free!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                   const Text('Held for you for 10 minutes'),
                   const SizedBox(height: 14),
-                  FilledButton.icon(onPressed: () => push(context, StartChargingScreen(stationId: q.s('stationId'), chargerId: q['heldChargerId'] as String?)), icon: const Icon(Icons.bolt_rounded), label: const Text('Start charging')),
+                  FilledButton.icon(onPressed: () => push(context, StationDetailScreen(stationId: q.s('stationId'))), icon: const Icon(Icons.navigation_rounded), label: const Text('Go to the station')),
                 ] else ...[
                   ScoreRing(value: 1 / (q.i('position') + 1), center: '#${q.i('position')}', sub: 'in queue', size: 110, color: kWarn),
                   const SizedBox(height: 14),
@@ -352,125 +350,4 @@ class _BatteryScreenState extends State<BatteryScreen> {
           Text('Wear ${inr(p.d('wearCost'))}', style: TextStyle(fontWeight: FontWeight.w800, color: c)),
         ]),
       );
-}
-
-// =====================================================================
-// FR12 Climate-aware charging
-// =====================================================================
-class ClimateScreen extends StatelessWidget {
-  const ClimateScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final app = context.read<AppState>();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Climate-aware charging')),
-      body: AsyncView<J>(
-        load: () => app.api.get('/climate', app.loc),
-        builder: (c, d, reload) {
-          final now = d.m('now');
-          return ListView(padding: const EdgeInsets.all(16), children: [
-            Panel(child: Row(children: [
-              Icon(now.d('rainMm') > 1 ? Icons.thunderstorm_rounded : now.d('tempC') >= 33 ? Icons.wb_sunny_rounded : Icons.cloud_rounded, size: 54, color: kAccent),
-              const SizedBox(width: 14),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${now.d('tempC')}°C', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
-                Text('${now.s('condition')} · feels ${now.d('feelsLikeC')}°C · humidity ${now.i('humidity')}%', style: TextStyle(color: Theme.of(context).hintColor)),
-              ])),
-            ])),
-            const SizedBox(height: 4),
-            const SectionHeader('Recommendations'),
-            for (final t in d.ls('tips')) Padding(padding: const EdgeInsets.only(bottom: 8), child: Panel(padding: const EdgeInsets.all(12), child: Row(children: [const Icon(Icons.thermostat_rounded, color: kAccent), const SizedBox(width: 10), Expanded(child: Text(t))]))),
-            const Phase2Note('Hourly forecast, live weather API and automatic charging-speed limits for heat come in Phase 2.'),
-            if (d.b('preferCovered')) ...[
-              const SectionHeader('Covered / shaded stations near you'),
-              for (final s in d.l('coveredStations')) Padding(padding: const EdgeInsets.only(bottom: 8), child: StationTile(s, onTap: () => push(context, StationDetailScreen(stationId: s.s('id'))))),
-            ],
-          ]);
-        },
-      ),
-    );
-  }
-}
-
-// =====================================================================
-// FR14 Budget optimisation
-// =====================================================================
-class BudgetScreen extends StatelessWidget {
-  const BudgetScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final app = context.read<AppState>();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Charging budget')),
-      body: AsyncView<J>(
-        load: () => app.api.get('/budget'),
-        builder: (c, b, reload) {
-          Widget bar(String label, String key, String limitKey) {
-            final spent = b.m('spent').d(key);
-            final lim = b.m('budget').d(limitKey);
-            final st = b.m('status').s(key);
-            final col = st == 'over' ? kDanger : st == 'warning' ? kWarn : kBrand;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [Text(label, style: const TextStyle(fontWeight: FontWeight.w700)), const Spacer(), Text('${inr(spent)} / ${lim == 0 ? 'no limit' : inr(lim)}', style: TextStyle(fontWeight: FontWeight.w800, color: col))]),
-                const SizedBox(height: 6),
-                ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: lim == 0 ? 0 : (spent / lim).clamp(0, 1), minHeight: 10, color: col, backgroundColor: col.withValues(alpha: .14))),
-              ]),
-            );
-          }
-
-          return ListView(padding: const EdgeInsets.all(16), children: [
-            Panel(child: Column(children: [
-              bar('Today', 'today', 'daily'),
-              bar('This week', 'week', 'weekly'),
-              bar('This month', 'month', 'monthly'),
-              KV('Alert me at', '${b.m('budget').i('alertPct')}% of limit'),
-              const SizedBox(height: 6),
-              OutlinedButton.icon(onPressed: () => _edit(context, b.m('budget'), reload), icon: const Icon(Icons.edit_rounded), label: const Text('Edit budget')),
-            ])),
-            const SectionHeader('Ways to save'),
-            for (final t in b.ls('tips')) Padding(padding: const EdgeInsets.only(bottom: 8), child: Panel(padding: const EdgeInsets.all(12), child: Row(children: [const Icon(Icons.lightbulb_outline_rounded, color: kAccent), const SizedBox(width: 10), Expanded(child: Text(t))]))),
-            OutlinedButton.icon(onPressed: () => push(context, const CompareScreen()), icon: const Icon(Icons.compare_arrows_rounded), label: const Text('Find cheaper charging')),
-            const Phase2Note('Spend forecasts, daily trends, category breakdown and hard spending caps on payments come in Phase 2.'),
-          ]);
-        },
-      ),
-    );
-  }
-
-  Future<void> _edit(BuildContext context, J b, Future<void> Function() reload) async {
-    final d = TextEditingController(text: b.i('daily').toString());
-    final w = TextEditingController(text: b.i('weekly').toString());
-    final m = TextEditingController(text: b.i('monthly').toString());
-    double alert = b.d('alertPct', 80);
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(c).viewInsets.bottom + 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Set your budget', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            TextField(controller: d, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Daily limit', prefixText: '₹ ')),
-            const SizedBox(height: 10),
-            TextField(controller: w, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Weekly limit', prefixText: '₹ ')),
-            const SizedBox(height: 10),
-            TextField(controller: m, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Monthly limit', prefixText: '₹ ')),
-            const SizedBox(height: 10),
-            Text('Alert at ${alert.round()}% of a limit'),
-            Slider(value: alert, min: 50, max: 100, divisions: 10, onChanged: (x) => set(() => alert = x)),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
-          ]),
-        ),
-      ),
-    );
-    if (ok == true && context.mounted) {
-      await guard(context, () async {
-        await context.read<AppState>().api.put('/budget', {'daily': int.tryParse(d.text) ?? 0, 'weekly': int.tryParse(w.text) ?? 0, 'monthly': int.tryParse(m.text) ?? 0, 'alertPct': alert.round()});
-        await reload();
-      });
-    }
-  }
 }

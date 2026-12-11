@@ -1,7 +1,7 @@
 // EasyEV Phase 1 test data (Chennai + Tamil Nadu highway corridors). All names are fictional sample data.
 const { rng, round } = require('./util');
 
-const VERSION = 5;
+const VERSION = 6;
 
 const PROVIDERS = [
   { id: 'zapgrid', name: 'ZapGrid', color: '#16a34a', desc: 'City fast-charging network' },
@@ -137,14 +137,14 @@ const FLOOD_RISK = {
 };
 
 const HELPERS = [
-  ['Meena R', '9876500000', 13.0102, 80.2210, 'BYD Atto 3', ['v2v', 'portable']],
-  ['Siddharth K', '9876500101', 13.0450, 80.2400, 'Hyundai Ioniq 5', ['v2v']],
-  ['Farhan A', '9876500102', 12.9700, 80.2450, 'MG ZS EV', ['portable', 'tyre']],
-  ['Lakshmi P', '9876500103', 13.0800, 80.2150, 'Tata Nexon EV 45', ['v2v', 'portable']],
-  ['Vijay S', '9876500104', 12.9200, 80.2300, 'Kia EV6', ['v2v', 'tyre']],
-  ['Divya M', '9876500105', 12.9500, 80.1500, 'Tata Curvv EV 55', ['portable']],
-  ['Rescue Van 07 (EasyEV Partner)', '9876500107', 13.0300, 80.2000, '30 kW mobile DC van', ['van', 'tow']],
-  ['Rescue Van 12 (EasyEV Partner)', '9876500112', 12.9000, 80.2200, '30 kW mobile DC van', ['van', 'tow']],
+  ['Meena R', '9876500000', 13.0102, 80.2210, 'Tata Ace EV pickup', ['bike_tow', 'tyre']],
+  ['Siddharth K', '9876500101', 13.0450, 80.2400, 'Hyundai Ioniq 5', ['tyre', 'mechanic']],
+  ['Farhan A', '9876500102', 12.9700, 80.2450, 'Mahindra Treo cargo', ['bike_tow', 'tyre']],
+  ['Lakshmi P', '9876500103', 13.0800, 80.2150, 'Tata Nexon EV 45', ['tyre']],
+  ['Vijay S', '9876500104', 12.9200, 80.2300, 'EV mechanic on a scooter', ['mechanic', 'tyre']],
+  ['Divya M', '9876500105', 12.9500, 80.1500, 'Tata Ace EV pickup', ['bike_tow']],
+  ['Rescue Van 07 (EasyEV Partner)', '9876500107', 13.0300, 80.2000, 'Flat-bed tow truck', ['van', 'tow', 'mechanic']],
+  ['Rescue Van 12 (EasyEV Partner)', '9876500112', 12.9000, 80.2200, 'Flat-bed tow truck', ['van', 'tow', 'mechanic']],
 ];
 
 const COMMUNITY = [

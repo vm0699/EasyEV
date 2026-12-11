@@ -11,9 +11,7 @@ import '../core/nav.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
 import 'booking.dart';
-import 'charging.dart';
 import 'community.dart';
-import 'explore.dart';
 import 'family.dart';
 import 'history.dart';
 import 'rescue.dart';
@@ -56,19 +54,17 @@ class ProfileTab extends StatelessWidget {
           const Divider(),
           item(Icons.notifications_rounded, 'Notifications', () => push(context, const NotificationsScreen()).then((_) => app.refreshQuiet()), trailing: app.unread > 0 ? Badge(label: Text('${app.unread}')) : null),
           item(Icons.directions_car_rounded, 'My EVs', () => push(context, const GarageScreen()), sub: app.activeVehicle == null ? 'Add your EV' : '${app.activeVehicle!.s('make')} ${app.activeVehicle!.s('model')} · ${app.vehicles.length} vehicle(s)'),
-          item(Icons.history_rounded, 'Charging history', () => push(context, const HistoryScreen())),
+          item(Icons.insights_rounded, 'Spending', () => push(context, const SpendingScreen()), sub: 'Charging history and budget'),
           item(Icons.receipt_long_rounded, 'Invoices', () => push(context, const InvoicesScreen())),
-          item(Icons.savings_rounded, 'Budget', () => push(context, const BudgetScreen())),
           item(Icons.family_restroom_rounded, 'Family account', () => push(context, const FamilyScreen())),
           item(Icons.home_work_rounded, 'Community charging', () => push(context, const CommunityScreen())),
           item(Icons.swap_horiz_rounded, 'C2C Battery Swap', () => push(context, const SwapScreen()), sub: 'Swap packs with nearby riders, or list your spare'),
           item(Icons.volunteer_activism_rounded, 'Rescue Circle helper mode', () => push(context, const RescueScreen(tab: 1)), sub: u.m('helper').b('enabled') ? 'You are an active helper' : 'Help stranded EV drivers and earn'),
-          item(Icons.hub_rounded, 'Charging networks', () => push(context, const ProvidersScreen())),
           item(Icons.report_rounded, 'My fault reports', () => push(context, const MyFaultsScreen())),
           item(Icons.contact_emergency_rounded, 'Emergency contacts', () => push(context, const EmergencyContactsScreen()), sub: '${u.l('emergencyContacts').length} saved'),
           const Divider(),
           item(Icons.settings_rounded, 'Settings', () => push(context, const SettingsScreen())),
-          item(Icons.rocket_launch_rounded, 'Coming in Phase 2', () => push(context, const RoadmapScreen()), color: kPurple),
+          item(Icons.rocket_launch_rounded, 'Coming in Phase 2', () => push(context, const RoadmapScreen())),
           item(Icons.help_outline_rounded, 'Help & test data', () => push(context, const HelpScreen())),
           item(Icons.logout_rounded, 'Log out', () async {
             if (await confirm(context, 'Log out?', 'You can sign in again with your phone number.', ok: 'Log out')) app.logout();
@@ -211,7 +207,7 @@ class NotificationsScreen extends StatelessWidget {
     } else if (d.has('rescueId')) {
       push(context, RescueTrackScreen(requestId: d.s('rescueId')));
     } else if (d.has('sessionId')) {
-      push(context, const LiveSessionScreen());
+      push(context, const SpendingScreen());
     } else if (n.s('type') == 'queue') {
       push(context, const QueueScreen());
     } else if (n.s('type') == 'budget') {
@@ -354,6 +350,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           selected: {app.themeMode},
           onSelectionChanged: (s) => app.setTheme(s.first),
         ),
+        if (app.user != null) ...[
+          const SectionHeader('Charging networks'),
+          Card(child: ListTile(leading: const Icon(Icons.hub_rounded), title: const Text('Networks shown in the app'), subtitle: const Text('ZapGrid, AmpHub, VoltWay, PlugPoint…'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => push(context, const ProvidersScreen()))),
+        ],
         const SectionHeader('Maps'),
         SegmentedButton<String>(
           segments: const [ButtonSegment(value: 'osm', label: Text('OpenStreetMap')), ButtonSegment(value: 'mapbox', label: Text('Mapbox'))],
@@ -422,13 +422,13 @@ class HelpScreen extends StatelessWidget {
         const Text('Any future expiry and any 3-digit CVV work.'),
         const SectionHeader('Try these'),
         for (final t in [
-          'Map → tap a station → Charge now: charging runs 60× faster in demo mode.',
-          'Home → Radar → Demo drive: watch charger alerts as the battery drops.',
-          'Home → Rescue Circle → Request help: a helper accepts in about 7 seconds and arrives about 45 seconds later.',
+          'Home → Smart pick → Greenest, or the Cost per 10% tab to compare stations for each 10% of your battery.',
+          'Map → tap a station → Reserve slot. After charging on the charger, tap Log a charge.',
+          'Home → Trip planner → Bengaluru with 60% battery → Start drive: watch charger alerts as the battery drops.',
+          'Home → Rescue Circle → pick your vehicle and problem → Request help: a helper accepts in about 7 seconds.',
           'Home → C2C Battery Swap → pick "Hero Vida V1 Pro pack" → request a swap: the owner accepts in about 6 seconds.',
-          'Home → Weather risk → Velachery or Pallikaranai tonight.',
-          'Trip planner → Bengaluru or Madurai with 60% battery.',
-          'Ask EasyEV: "cheapest fast charger near me" or "plan a trip to Puducherry".',
+          'Home → Weather → Velachery or Pallikaranai in 3 hours.',
+
         ])
           Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $t')),
         const SectionHeader('Admin dashboard'),
@@ -444,6 +444,7 @@ class RoadmapScreen extends StatelessWidget {
   static const groups = [
     ('Go-live essentials', Icons.rocket_launch_rounded, [
       'Live charger availability and tariffs from operators (OCPI / OCPP)',
+      'Start and stop charging from the app (operator OCPP/OCPI link), with automatic charge records',
       'Operator-confirmed reservations, remote start by QR, no-show rules',
       'Live payments (UPI, cards, net banking via Razorpay), refunds, GST e-invoicing',
       'Real SMS OTP, Google / email sign-in, push and SMS notifications',
@@ -453,20 +454,21 @@ class RoadmapScreen extends StatelessWidget {
     ('Intelligence', Icons.auto_awesome_rounded, [
       'Personal priority weights and learned preferences for smart charger pick',
       'Machine-learning wait-time and reliability prediction',
+      'Car connection: live battery %, range and quick check from home',
       'Live battery health from your car (telematics) and OEM-validated lifetime-cost model',
       'Hourly weather API, flood-zone alerts, weather-adjusted range',
       'Spend forecasts and hard budget caps',
     ]),
     ('Innovations at full strength', Icons.bolt_rounded, [
-      'Charger Radar on live GPS with background alerts and voice prompts',
-      'Rescue Circle: automatic matching, live helper location, masked calls, escrow, KYC and insurance',
+      'Trip drive mode on live GPS: chargers ahead, background alerts and voice prompts',
+      'Rescue Circle: tow-partner network, automatic matching, live helper location, masked calls, escrow, KYC and insurance',
       'C2C Battery Swap: Bluetooth pack health read-out, KYC, deposit escrow, damage cover, partner swap stations',
       'Drive-window forecast with push warnings before you leave',
     ]),
     ('Advanced modules', Icons.extension_rounded, [
       'Trip planner with road routing, navigation, custom reserve and booking all stops',
       'Family wallet, per-member limits and fleet invoicing',
-      'Voice assistant (English + Tamil) powered by an LLM, booking and paying by voice',
+      'AI assistant (chat and voice, English + Tamil): find, book and pay by asking',
       'Community charging host KYC and payouts; activity and renewable partner data',
       'Reports and exports, CO₂ and savings insights',
     ]),
@@ -484,4 +486,37 @@ class RoadmapScreen extends StatelessWidget {
           ],
         ]),
       );
+}
+
+/// FR21 Unified charging across providers.
+class ProvidersScreen extends StatelessWidget {
+  const ProvidersScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final app = context.read<AppState>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('All charging networks')),
+      body: AsyncView<J>(
+        load: () => app.api.get('/providers'),
+        builder: (c, d, reload) => ListView(padding: const EdgeInsets.all(16), children: [
+          Panel(color: kInfo.withValues(alpha: .08), child: const Text('One app, one wallet, one invoice format for every network. Switch on the networks you use: their chargers show on your map and in Smart pick. Phase 2 connects live via OCPI roaming.', style: TextStyle(fontSize: 13))),
+          const SizedBox(height: 12),
+          for (final p in d.l('providers'))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Panel(child: Row(children: [
+                Container(width: 46, height: 46, decoration: BoxDecoration(color: hexColor(p.s('color')).withValues(alpha: .15), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.hub_rounded, color: hexColor(p.s('color')))),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.s('name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(p.s('desc'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                  Text('${p.i('stations')} stations · ${p.i('chargers')} chargers · DC ₹${p.d('avgDcRate')} · AC ₹${p.d('avgAcRate')}', style: const TextStyle(fontSize: 12)),
+                ])),
+                Switch(value: p.b('linked'), onChanged: (v) => guard(context, () async { await app.api.post('/providers/${p.s('id')}/link', {'link': v}); await reload(); })),
+              ])),
+            ),
+        ]),
+      ),
+    );
+  }
 }

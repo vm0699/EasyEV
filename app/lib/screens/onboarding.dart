@@ -36,13 +36,13 @@ class Logo extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(
           padding: EdgeInsets.all(size * .22),
-          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF22C55E), kBrandDark]), borderRadius: BorderRadius.circular(size * .4)),
-          child: Icon(Icons.bolt_rounded, color: Colors.white, size: size),
+          decoration: BoxDecoration(color: kLime, borderRadius: BorderRadius.circular(size * .4)),
+          child: Icon(Icons.bolt_rounded, color: kInk, size: size),
         ),
         SizedBox(width: size * .35),
         Text.rich(TextSpan(children: [
           TextSpan(text: 'Easy', style: TextStyle(color: light ? Colors.white : Theme.of(context).colorScheme.onSurface)),
-          const TextSpan(text: 'EV', style: TextStyle(color: Color(0xFF22C55E))),
+          TextSpan(text: 'EV', style: TextStyle(color: light || Theme.of(context).brightness == Brightness.dark ? kLime : kBrandDark)),
         ]), style: TextStyle(fontSize: size * .95, fontWeight: FontWeight.w900, letterSpacing: -.5)),
       ]);
 }
@@ -104,7 +104,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Container(
-          decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF052E1C), Color(0xFF0A7A4B)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+          decoration: const BoxDecoration(gradient: RadialGradient(colors: [Color(0xFF16260F), Color(0xFF070C0A)], center: Alignment(0, -.2), radius: 1.1)),
           child: SafeArea(
             child: Center(
               child: Padding(

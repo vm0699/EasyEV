@@ -21,13 +21,26 @@ import 'station.dart';
 import 'swap.dart';
 
 const needTypes = {
-  'low_battery': ('Battery almost empty', Icons.battery_alert_rounded),
+  'low_battery': ('Battery empty', Icons.battery_alert_rounded),
   'flat_tyre': ('Flat tyre / puncture', Icons.tire_repair_rounded),
   'breakdown': ('Breakdown / won\'t start', Icons.car_crash_rounded),
   'accident': ('Accident', Icons.warning_rounded),
 };
-const capLabels = {'v2v': 'V2V top-up from my EV', 'portable': 'Portable 3.3 kW charger', 'tyre': 'Tyre / puncture help', 'tow': 'Flat-bed tow'};
-IconData capIcon(String c) => c == 'v2v' ? Icons.electric_car_rounded : c == 'portable' ? Icons.power_rounded : c == 'tyre' ? Icons.tire_repair_rounded : c == 'van' ? Icons.local_shipping_rounded : Icons.rv_hookup_rounded;
+const capLabels = {'tow': 'Flat-bed tow for cars', 'bike_tow': 'Pickup for scooters / e-rickshaws', 'tyre': 'Tyre / puncture help', 'mechanic': 'Mechanic / 12 V jump-start'};
+IconData capIcon(String c) => switch (c) {
+      'tow' => Icons.rv_hookup_rounded,
+      'bike_tow' => Icons.local_shipping_rounded,
+      'tyre' => Icons.tire_repair_rounded,
+      'mechanic' => Icons.build_rounded,
+      _ => Icons.support_agent_rounded,
+    };
+const vehicleClasses = {'car': ('Car', Icons.directions_car_rounded), '2w': ('Scooter / bike', Icons.two_wheeler_rounded), '3w': ('E-rickshaw / auto', Icons.electric_rickshaw_rounded)};
+
+/// Which helpers can solve a problem. An empty battery can't be fixed on the spot: the EV is towed to the nearest charger.
+List<String> rescueNeeds(String type, String cls) {
+  final tow = cls == 'car' ? 'tow' : 'bike_tow';
+  return [...{'low_battery': [tow], 'flat_tyre': ['tyre'], 'breakdown': ['mechanic', tow], 'accident': [tow]}[type]!, 'van'];
+}
 
 /// Novelty: EV Rescue Circle (C2C) — nearby EV owners and partner vans help stranded drivers.
 class RescueScreen extends StatefulWidget {
@@ -63,6 +76,7 @@ class _GetHelpState extends State<_GetHelp> {
   List<J> helpers = [];
   J? active;
   String type = 'low_battery';
+  String cls = 'car';
   String? preferred;
   final note = TextEditingController();
   double soc = 5;
@@ -96,7 +110,7 @@ class _GetHelpState extends State<_GetHelp> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     if (loading) return const Center(child: CircularProgressIndicator());
-    final needs = {'low_battery': ['v2v', 'portable', 'van'], 'flat_tyre': ['tyre', 'van'], 'breakdown': ['tow', 'van'], 'accident': ['tow', 'van']}[type]!;
+    final needs = rescueNeeds(type, cls);
     final matching = helpers.where((h) => h.ls('capabilities').any(needs.contains)).toList();
     return RefreshIndicator(
       onRefresh: _load,
@@ -125,11 +139,18 @@ class _GetHelpState extends State<_GetHelp> {
         ),
         const SizedBox(height: 8),
         Text('${helpers.length} helpers within 25 km · ${matching.length} can help with this', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5)),
+        const SectionHeader('Your vehicle'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final e in vehicleClasses.entries) ChoiceChip(avatar: Icon(e.value.$2, size: 18), showCheckmark: false, label: Text(e.value.$1), selected: cls == e.key, onSelected: (_) => setState(() { cls = e.key; preferred = null; })),
+        ]),
         const SectionHeader('What happened?'),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final e in needTypes.entries) ChoiceChip(avatar: Icon(e.value.$2, size: 18), label: Text(e.value.$1), selected: type == e.key, onSelected: (_) => setState(() { type = e.key; preferred = null; })),
         ]),
-        if (type == 'low_battery') SocSlider(label: 'Battery left', value: soc, min: 0, max: 30, onChanged: (x) => setState(() => soc = x)),
+        if (type == 'low_battery') ...[
+          const SizedBox(height: 10),
+          Panel(padding: const EdgeInsets.all(12), child: Text(cls == 'car' ? 'An empty battery cannot be charged on the spot. A flat-bed tow takes your car to the nearest working charger.' : 'A pickup carries your ${cls == '2w' ? 'scooter' : 'e-rickshaw'} to the nearest charger.${cls == '2w' ? ' If your pack is removable, a C2C battery swap may be faster.' : ''}', style: const TextStyle(fontSize: 12.5))),
+        ],
         const SizedBox(height: 8),
         TextField(controller: note, maxLines: 2, decoration: const InputDecoration(hintText: 'Landmark or note for the helper (optional)')),
         SectionHeader('Nearby helpers', action: preferred != null ? 'Any helper' : null, onAction: () => setState(() => preferred = null)),
@@ -155,17 +176,17 @@ class _GetHelpState extends State<_GetHelp> {
             ),
           ),
         const SizedBox(height: 10),
-        Panel(color: kAccent.withValues(alpha: .1), child: const Text('How it works: your request goes to verified EV owners and partner vans nearby. The first to accept comes to you; you see them live on the map and pay only when the job is done (85% goes to the helper).', style: TextStyle(fontSize: 12.5))),
+        Text('How it works: your request goes to verified helpers and partner tow vans nearby. The first to accept comes to you, and you pay only when the job is done.', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
         const SizedBox(height: 8),
-        Panel(
+        if (cls == '2w') Panel(
           onTap: () => push(context, const SwapScreen()),
           padding: const EdgeInsets.all(12),
-          child: const Row(children: [Icon(Icons.swap_horiz_rounded, color: Color(0xFF0D9488)), SizedBox(width: 10), Expanded(child: Text('Riding a scooter or e-rickshaw with a removable battery? Try C2C Battery Swap.', style: TextStyle(fontWeight: FontWeight.w600))), Icon(Icons.chevron_right_rounded)]),
+          child: const Row(children: [Icon(Icons.swap_horiz_rounded, color: kBrand), SizedBox(width: 10), Expanded(child: Text('Riding a scooter or e-rickshaw with a removable battery? Try C2C Battery Swap.', style: TextStyle(fontWeight: FontWeight.w600))), Icon(Icons.chevron_right_rounded)]),
         ),
         const SizedBox(height: 14),
         if (active == null)
           BusyButton('Request help now', icon: Icons.campaign_rounded, color: kDanger, onPressed: () async {
-            final r = await app.api.post('/rescue/requests', {...app.loc, 'type': type, 'soc': soc.round(), 'note': note.text, 'helperId': preferred});
+            final r = await app.api.post('/rescue/requests', {...app.loc, 'type': type, 'vehicleClass': cls, 'soc': soc.round(), 'note': note.text, 'helperId': preferred});
             if (!mounted) return;
             snack(context, 'Sent to ${r.i('notified')} nearby helpers');
             await push(context, RescueTrackScreen(requestId: r.m('request').s('id')));
@@ -332,7 +353,7 @@ class _HelperModeViewState extends State<HelperModeView> {
     final h = context.read<AppState>().user?.m('helper') ?? {};
     enabled = h.b('enabled');
     caps.addAll(h.ls('capabilities').where(capLabels.containsKey));
-    if (caps.isEmpty) caps.add('portable');
+    if (caps.isEmpty) caps.add('tyre');
     _poll();
     t = Timer.periodic(const Duration(seconds: 4), (_) => _poll());
   }
@@ -379,7 +400,7 @@ class _HelperModeViewState extends State<HelperModeView> {
         if (enabled) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => guard(context, () => _save(true)), child: const Text('Update'))),
       ])),
       const SizedBox(height: 10),
-      Text('Safety: only verified EV owners can help. V2V top-up uses your car\'s V2L socket with a portable charger (adds ~10–15% in 30–45 min). Never attempt high-voltage repairs.', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+      Text('Safety: only verified EV owners can help. Never attempt high-voltage repairs. Cars are towed on a flat-bed so the drive motors are not damaged.', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
       const SectionHeader('Requests near you'),
       if (!enabled) Text('Turn on helper mode to see requests.', style: TextStyle(color: Theme.of(context).hintColor)),
       if (enabled && incoming.isEmpty) const EmptyBox(icon: Icons.notifications_paused_outlined, title: 'No requests right now', subtitle: 'Tip: sign in with a second phone and request help to test both sides.'),

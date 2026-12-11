@@ -22,7 +22,7 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
       content: Text(body),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Back')),
-        FilledButton(style: danger ? FilledButton.styleFrom(backgroundColor: kDanger) : null, onPressed: () => Navigator.pop(c, true), child: Text(ok)),
+        FilledButton(style: danger ? FilledButton.styleFrom(backgroundColor: kDanger, foregroundColor: Colors.white) : null, onPressed: () => Navigator.pop(c, true), child: Text(ok)),
       ],
     ),
   );
@@ -153,9 +153,9 @@ class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.action, this.onAction});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+        padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
         child: Row(children: [
-          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.3))),
           if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
         ]),
       );
@@ -170,8 +170,8 @@ class Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = color ?? Theme.of(context).colorScheme.primary;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(8)),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(color: c.withValues(alpha: .13), borderRadius: BorderRadius.circular(20)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 13, color: c), const SizedBox(width: 3)],
         Text(text, style: TextStyle(color: c, fontSize: 11.5, fontWeight: FontWeight.w700)),
@@ -267,7 +267,7 @@ class _BusyButtonState extends State<BusyButton> {
         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
         : Row(mainAxisSize: MainAxisSize.min, children: [if (widget.icon != null) ...[Icon(widget.icon, size: 20), const SizedBox(width: 8)], Flexible(child: Text(widget.label, overflow: TextOverflow.ellipsis))]);
     if (widget.outlined) return OutlinedButton(onPressed: widget.onPressed == null ? null : _run, child: child);
-    return FilledButton(style: widget.color != null ? FilledButton.styleFrom(backgroundColor: widget.color) : null, onPressed: widget.onPressed == null ? null : _run, child: child);
+    return FilledButton(style: widget.color != null ? FilledButton.styleFrom(backgroundColor: widget.color, foregroundColor: Colors.white) : null, onPressed: widget.onPressed == null ? null : _run, child: child);
   }
 }
 
@@ -383,6 +383,18 @@ IconData amenityIcon(String a) {
   }
 }
 
+String amenityLabel(String a) => const {
+      'mall': 'Shopping mall',
+      'restaurant': 'Restaurant',
+      'cafe': 'Café',
+      'workplace': 'Offices',
+      'hotel': 'Hotel',
+      'park': 'Park / walk',
+      'restroom': 'Restroom',
+      'wifi': 'Wi-Fi',
+    }[a] ??
+    titleCase(a);
+
 class StationTile extends StatelessWidget {
   final J s;
   final VoidCallback? onTap;
@@ -399,10 +411,10 @@ class StationTile extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(color: Color(int.parse('FF${s.s('providerColor', '#0FA968').substring(1)}', radix: 16)).withValues(alpha: .14), borderRadius: BorderRadius.circular(14)),
-          child: Icon(Icons.ev_station_rounded, color: Color(int.parse('FF${s.s('providerColor', '#0FA968').substring(1)}', radix: 16))),
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)),
+          child: Icon(Icons.ev_station_rounded, color: hexColor(s.s('providerColor'))),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -414,7 +426,7 @@ class StationTile extends StatelessWidget {
             Wrap(spacing: 6, runSpacing: 6, children: [
               Tag(comp == 0 ? 'Not compatible' : '$free/$comp free', color: comp == 0 ? Colors.grey : free > 0 ? const Color(0xFF16A34A) : kWarn, icon: Icons.bolt_rounded),
               Tag('${s.i('maxPowerKw')} kW', color: kInfo),
-              Tag('from ₹${s.d('priceFromKwh').toStringAsFixed(1)}/kWh', color: kPurple),
+              Tag('from ₹${s.d('priceFromKwh').toStringAsFixed(1)}/kWh', color: Theme.of(context).hintColor),
               if (wait.i('minutes') > 0) Tag(wait.s('label'), color: kWarn, icon: Icons.timer_outlined),
               if (s.mo('renewable') != null) Tag('${s.m('renewable').i('solarPct')}% green', color: const Color(0xFF059669), icon: Icons.solar_power_rounded),
               if (s.b('offPeak')) const Tag('Off-peak', color: kAccent, icon: Icons.nightlight_round),
@@ -458,11 +470,53 @@ class Phase2Note extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: kPurple.withValues(alpha: .07), borderRadius: BorderRadius.circular(14), border: Border.all(color: kPurple.withValues(alpha: .25))),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(16)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(color: kPurple, borderRadius: BorderRadius.circular(6)), child: const Text('PHASE 2', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .5))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: kLime, borderRadius: BorderRadius.circular(20)), child: const Text('PHASE 2', style: TextStyle(color: kInk, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .5))),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor))),
         ]),
       );
 }
+
+/// Minimal feature tile used on the Home grid.
+class FeatureTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const FeatureTile(this.icon, this.label, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: cs.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: cs.outline)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Container(width: 38, height: 38, decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)), child: Icon(icon, size: 21)),
+            Text(label, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.15, letterSpacing: -0.2)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small lime pill label (Voltra style).
+class LimeBadge extends StatelessWidget {
+  final String text;
+  const LimeBadge(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: kLime, borderRadius: BorderRadius.circular(20)),
+        child: Text(text, style: const TextStyle(color: kInk, fontSize: 11, fontWeight: FontWeight.w800)),
+      );
+}
+
+/// Tells the user how to read the per-10% numbers.
+String perStepLabel(int step, double kwh) => '$step% = ${kwh.toStringAsFixed(1)} kWh';

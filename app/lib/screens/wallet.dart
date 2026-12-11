@@ -10,9 +10,7 @@ import '../core/nav.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
 import 'booking.dart';
-import 'explore.dart';
 import 'history.dart';
-import 'smart.dart';
 
 class WalletTab extends StatelessWidget {
   const WalletTab({super.key});
@@ -34,7 +32,7 @@ class WalletTab extends StatelessWidget {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF1E1B4B), Color(0xFF4338CA)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22)),
+              decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('EasyEV wallet', style: TextStyle(color: Colors.white70)),
                 const SizedBox(height: 6),
@@ -43,7 +41,7 @@ class WalletTab extends StatelessWidget {
                 const Text('One wallet for every charging network', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
                 const SizedBox(height: 14),
                 Row(children: [
-                  FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF312E81), minimumSize: const Size(0, 42)), onPressed: () => push(context, const TopUpScreen()).then((_) { reload(); app.refreshQuiet(); }), icon: const Icon(Icons.add_rounded), label: const Text('Add money')),
+                  FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: kLime, foregroundColor: kInk, minimumSize: const Size(0, 42)), onPressed: () => push(context, const TopUpScreen()).then((_) { reload(); app.refreshQuiet(); }), icon: const Icon(Icons.add_rounded), label: const Text('Add money')),
                   const SizedBox(width: 8),
                   OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), minimumSize: const Size(0, 42)), onPressed: () => push(context, const InvoicesScreen()), icon: const Icon(Icons.receipt_long_rounded), label: const Text('Invoices')),
                 ]),
@@ -55,7 +53,7 @@ class WalletTab extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(child: _quick(context, Icons.savings_rounded, 'Budget', () => push(context, const BudgetScreen()))),
               const SizedBox(width: 8),
-              Expanded(child: _quick(context, Icons.hub_rounded, 'Networks', () => push(context, const ProvidersScreen()))),
+              Expanded(child: _quick(context, Icons.insights_rounded, 'Spending', () => push(context, const SpendingScreen()))),
             ]),
             const SectionHeader('Transactions'),
             if (w.l('txns').isEmpty) const EmptyBox(icon: Icons.receipt_outlined, title: 'No wallet transactions yet'),

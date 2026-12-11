@@ -13,7 +13,7 @@ import '../core/nav.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
 import 'booking.dart';
-import 'charging.dart';
+import 'charge_log.dart';
 
 Future<void> openNavigation(double lat, double lng) async {
   final uri = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving');
@@ -30,8 +30,7 @@ class StationDetailScreen extends StatefulWidget {
 class _StationDetailScreenState extends State<StationDetailScreen> {
   J? data;
   String? error;
-  double startSoc = 30, targetSoc = 80;
-  bool socInit = false;
+  int step = 10;
 
   @override
   void initState() {
@@ -41,13 +40,11 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 
   Future<void> _load() async {
     final app = context.read<AppState>();
-    if (!socInit && app.activeVehicle != null) {
-      startSoc = app.activeVehicle!.d('soc').clamp(1, 95);
-      targetSoc = (app.user?.m('prefs').d('dailyTargetSoc', 80) ?? 80).clamp(startSoc + 1, 100);
-      socInit = true;
-    }
+    // Cost is shown per step of battery: drivers rarely know where they will stop.
+    final startSoc = (app.activeVehicle?.d('soc') ?? 30).clamp(10, 90 - step).round();
+    final targetSoc = startSoc + step;
     try {
-      final r = await app.api.get('/stations/${widget.stationId}', {...app.loc, 'startSoc': startSoc.round(), 'targetSoc': targetSoc.round()});
+      final r = await app.api.get('/stations/${widget.stationId}', {...app.loc, 'startSoc': startSoc, 'targetSoc': targetSoc});
       if (mounted) setState(() {
         data = r;
         error = null;
@@ -67,7 +64,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
     final rel = s.m('reliability');
     final wait = s.m('wait');
     final myQ = data!.mo('myQueue');
-    final estimates = data!.l('estimates');
+    // One row per charger type and power: identical chargers give identical estimates.
+    final seen = <String>{};
+    final estimates = data!.l('estimates').where((e) => seen.add('${e.s('chargerType')}${e.d('powerKw')}')).toList()
+      ..sort((a, b) => a.d('powerKw').compareTo(b.d('powerKw')));
     final compatible = v == null ? <String>[] : v.ls('connectors');
     return Scaffold(
       appBar: AppBar(title: Text(s.s('providerName')), actions: [
@@ -122,12 +122,14 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             ]),
           ),
           if (v != null) ...[
-            const SectionHeader('Cost & time estimate'),
+            const SectionHeader('Cost & time per charge'),
             Panel(
-              child: Column(children: [
-                SocSlider(label: 'Battery now', value: startSoc, min: 1, max: 95, onChanged: (x) => setState(() { startSoc = x; if (targetSoc <= startSoc) targetSoc = (startSoc + 5).clamp(0, 100); })),
-                SocSlider(label: 'Charge to', value: targetSoc, min: (startSoc + 1).clamp(2, 100), max: 100, onChanged: (x) => setState(() => targetSoc = x)),
-                Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: _load, icon: const Icon(Icons.calculate_outlined), label: const Text('Recalculate'))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('How much of your ${v.d('batteryKwh')} kWh battery do you want to add?', style: TextStyle(color: Theme.of(context).hintColor)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, children: [
+                  for (final x in [10, 20, 30, 50]) ChoiceChip(label: Text('+$x%'), selected: step == x, onSelected: (_) { setState(() => step = x); _load(); }),
+                ]),
                 for (final e in estimates) _estimateRow(e),
                 if (estimates.isEmpty) const Text('No charger here supports your EV.'),
               ]),
@@ -167,8 +169,16 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               ),
             ]),
           ),
-          const SectionHeader('Amenities'),
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final a in s.ls('amenities')) Chip(avatar: Icon(amenityIcon(a), size: 18), label: Text(titleCase(a)))]),
+          if (s.ls('amenities').isNotEmpty) ...[
+            const SectionHeader('Nearby while you charge'),
+            Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(spacing: 8, runSpacing: 8, children: [for (final a in s.ls('amenities')) Chip(avatar: Icon(amenityIcon(a), size: 18), label: Text(amenityLabel(a)))]),
+              if (estimates.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(_gainText(estimates.last), style: const TextStyle(fontWeight: FontWeight.w600)),
+              ],
+            ])),
+          ],
           SectionHeader('Reviews', action: 'Write a review', onAction: () => _review(s)),
           for (final r in data!.l('reviews'))
             Padding(
@@ -187,9 +197,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
           child: Row(children: [
-            Expanded(child: OutlinedButton.icon(onPressed: v == null ? null : () => push(context, BookingCreateScreen(stationId: s.s('id'))).then((_) => _load()), icon: const Icon(Icons.event_available_rounded), label: const Text('Book slot'))),
+            Expanded(child: OutlinedButton.icon(onPressed: v == null ? null : () => push(context, LogChargeScreen(stationId: s.s('id'), stationName: s.s('name'))).then((_) => _load()), icon: const Icon(Icons.edit_note_rounded), label: const Text('Log a charge'))),
             const SizedBox(width: 10),
-            Expanded(child: FilledButton.icon(onPressed: v == null ? null : () => push(context, StartChargingScreen(stationId: s.s('id'))).then((_) => _load()), icon: const Icon(Icons.bolt_rounded), label: const Text('Charge now'))),
+            Expanded(child: FilledButton.icon(onPressed: v == null ? null : () => push(context, BookingCreateScreen(stationId: s.s('id'))).then((_) => _load()), icon: const Icon(Icons.event_available_rounded), label: const Text('Reserve slot'))),
           ]),
         ),
       ),
@@ -211,11 +221,16 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             Text(ok ? (c.s('statusSource') == 'user' ? 'Reported faulty by a driver' : 'Fits your EV') : 'Not compatible with your EV', style: TextStyle(fontSize: 12, color: ok ? Theme.of(context).hintColor : kDanger)),
           ])),
           StatusTag(st),
-          if (ok && st == 'available')
-            IconButton(tooltip: 'Start here', onPressed: () => push(context, StartChargingScreen(stationId: widget.stationId, chargerId: c.s('id'))).then((_) => _load()), icon: const Icon(Icons.play_circle_fill_rounded, color: kBrand)),
         ]),
       ),
     );
+  }
+
+  String _gainText(J e) {
+    final span = (e.i('targetSoc') - e.i('startSoc')).clamp(1, 100);
+    final perMin = span / e.d('minutes', 1).clamp(1, 10000);
+    final g30 = (perMin * 30).clamp(0, 100).round(), g60 = (perMin * 60).clamp(0, 100).round();
+    return 'In 30 min here you add about $g30% · in 1 hour about $g60%.';
   }
 
   Widget _estimateRow(J e) => Container(
@@ -227,14 +242,13 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             Text('${e.s('chargerType')} · ${e.d('powerKw')} kW', style: const TextStyle(fontWeight: FontWeight.w800)),
             if (e.b('offPeak')) const Padding(padding: EdgeInsets.only(left: 6), child: Tag('Off-peak', color: kAccent)),
             const Spacer(),
-            Text(inr(e.d('total')), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            Text(inr(e.d('energyCost') * 1.18), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
           ]),
           const SizedBox(height: 6),
-          KV('Energy', '${e.d('energyKwh')} kWh × ₹${e.d('ratePerKwh')}'),
-          KV('Energy cost + fees', '${inr(e.d('energyCost'))} + ${inr(e.d('serviceFee') + e.d('parkingFee'))}'),
-          KV('GST 18%', inr(e.d('gst'))),
-          KV('Time to ${e.i('targetSoc')}%', mins(e.i('minutes'))),
+          KV('Energy', '${e.d('energyKwh')} kWh × ₹${e.d('ratePerKwh')} + GST'),
+          KV('Time on the charger', mins(e.i('minutes'))),
           KV('Range added', '~${e.i('rangeAddedKm')} km'),
+          if (e.d('serviceFee') + e.d('parkingFee') > 0) KV('Per-visit fee (once)', inr((e.d('serviceFee') + e.d('parkingFee')) * 1.18)),
           KV('Battery wear cost', '${inr(e.d('batteryWearCost'))} · stress ×${e.d('batteryStress')}', color: e.d('batteryStress') > 1.2 ? kWarn : kBrand),
         ]),
       );

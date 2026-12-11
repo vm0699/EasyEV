@@ -58,7 +58,7 @@ function start({ notify, progress }) {
       d.rescue.filter((x) => ['searching', 'accepted'].includes(x.status)).forEach((rq) => {
         const age = (Date.now() - new Date(rq.createdAt).getTime()) / 1000;
         if (rq.status === 'searching' && age > 7) {
-          const needs = { low_battery: ['v2v', 'portable', 'van'], flat_tyre: ['tyre', 'van'], breakdown: ['tow', 'van'], accident: ['tow', 'van'] }[rq.type] || ['van'];
+          const needs = rq.needs || ['van'];
           const pool = d.users.filter((u) => u.helper?.enabled && u.helper.sim && u.id !== rq.userId && u.helper.capabilities.some((c) => needs.includes(c)));
           const pref = rq.preferredHelperId ? pool.find((u) => u.id === rq.preferredHelperId) : null;
           const h = pref || pool.sort((a, b) => U.haversine(rq, a.helper) - U.haversine(rq, b.helper))[0];

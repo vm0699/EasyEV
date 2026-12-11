@@ -79,7 +79,8 @@ function refund(user, amount, note) {
 
 // ---------- budget ----------
 function spentFor(userId) {
-  const pays = db().payments.filter((p) => p.userId === userId && p.status === 'success' && p.purpose !== 'topup');
+  const logged = db().sessions.filter((x) => x.userId === userId && x.source === 'manual').map((x) => ({ purpose: 'charging', amount: x.total, createdAt: x.endedAt }));
+  const pays = [...db().payments.filter((p) => p.userId === userId && p.status === 'success' && p.purpose !== 'topup'), ...logged];
   const today = istDate();
   const monthStart = istDayStart(today.slice(0, 8) + '01');
   const d = new Date(istDayStart(today)); const dow = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7; const weekStart = new Date(d.getTime() - dow * 86400000);
@@ -133,7 +134,7 @@ function progress(s, at = Date.now()) {
 }
 function sessionView(s) {
   const st = db().stations.find((x) => x.id === s.stationId);
-  return { ...s, vehicle: undefined, vehicleName: s.vehicle?.model, stationName: st?.name, stationArea: st?.area, live: progress(s), demoSpeed: DEMO_SPEED };
+  return { ...s, vehicle: undefined, vehicleName: s.vehicle?.model, stationName: st?.name || s.stationNameManual, stationArea: st?.area || '', live: s.source === 'manual' ? null : progress(s), demoSpeed: DEMO_SPEED };
 }
 
 // =====================================================================
@@ -307,7 +308,8 @@ r.post('/stations/:id/reviews', wrap((req, res) => {
 // FR05 cost comparison across stations & providers
 r.get('/compare', wrap((req, res) => {
   const u = req.user; const p = here(req, u); const v = activeVehicle(u); if (!v) throw err('Add a vehicle first');
-  const startSoc = U.num(req.query.startSoc, v.soc); const tgt = U.num(req.query.targetSoc, 80); const radius = U.num(req.query.radius, 12);
+  // Drivers rarely know where they will stop, so compare per step of battery (default 10% of capacity).
+  const step = U.clamp(Math.round(U.num(req.query.stepPct, 10)), 5, 100); const startSoc = U.clamp(Math.round(U.num(v.soc, 30)), 10, Math.max(10, 90 - step)); const tgt = Math.min(100, startSoc + step); const radius = U.num(req.query.radius, 12);
   const at = req.query.at ? new Date(req.query.at) : new Date();
   const rows = [];
   for (const st of db().stations.filter((s) => s.active)) {
@@ -315,13 +317,14 @@ r.get('/compare', wrap((req, res) => {
     for (const type of ['DC', 'AC']) {
       const ch = E.compatibleChargers(st, v).filter((c) => c.type === type && c.status !== 'faulty').sort((a, b) => b.powerKw - a.powerKw)[0];
       if (!ch) continue;
-      const est = E.estimate(st, ch, v, startSoc, Math.max(tgt, startSoc + 1), at);
-      rows.push({ stationId: st.id, name: st.name, area: st.area, providerName: providerOf(st.provider).name, providerColor: providerOf(st.provider).color, distanceKm: U.round(d, 1), chargerType: type, powerKw: ch.powerKw, ratePerKwh: est.ratePerKwh, serviceFee: est.serviceFee, parkingFee: est.parkingFee, energyKwh: est.energyKwh, gst: est.gst, total: est.total, minutes: est.minutes, offPeak: est.offPeak, renewable: !!st.renewable });
+      const est = E.estimate(st, ch, v, startSoc, tgt, at);
+      const stepCost = U.round(est.energyCost * 1.18); const sessionFee = U.round((est.serviceFee + est.parkingFee) * 1.18);
+      rows.push({ stationId: st.id, name: st.name, area: st.area, providerName: providerOf(st.provider).name, providerColor: providerOf(st.provider).color, distanceKm: U.round(d, 1), chargerType: type, powerKw: E.effectivePower(ch, v), ratePerKwh: est.ratePerKwh, energyKwh: est.energyKwh, stepCost, stepMinutes: est.minutes, sessionFee, total: stepCost, minutes: est.minutes, offPeak: est.offPeak, renewable: !!st.renewable });
     }
   }
   rows.sort((a, b) => a.total - b.total);
   const byProvider = {}; rows.forEach((r2) => { const k = r2.providerName; if (!byProvider[k] || byProvider[k].total > r2.total) byProvider[k] = r2; });
-  res.json({ rows, cheapest: rows[0] || null, priciest: rows[rows.length - 1] || null, byProvider: Object.values(byProvider), startSoc, targetSoc: tgt, vehicle: { model: v.model, batteryKwh: v.batteryKwh } });
+  res.json({ rows, cheapest: rows[0] || null, priciest: rows[rows.length - 1] || null, byProvider: Object.values(byProvider), stepPct: step, stepKwh: U.round(v.batteryKwh * step / 100, 1), vehicle: { model: v.model, batteryKwh: v.batteryKwh } });
 }));
 
 // FR09 smart recommendations
@@ -476,6 +479,27 @@ r.post('/sessions/start', wrap((req, res) => {
   notify(u.id, 'charging', 'Charging started', `${st.name} · ${ch.connector} ${power} kW · ${startSoc}% → ${targetSoc}%`);
   DB.save(); res.json({ session: sessionView(s) });
 }));
+// Log a charge done at a station (started and paid on the charger or operator app). Feeds history, budget and battery care.
+r.post('/charges/log', wrap((req, res) => {
+  const u = req.user; const b = req.body; const v = activeVehicle(u, b.vehicleId); if (!v) throw err('Add a vehicle first');
+  const st = b.stationId ? db().stations.find((x) => x.id === b.stationId) : null;
+  const energy = U.round(U.num(b.energyKwh, 0), 2); const total = U.round(U.num(b.amount, 0));
+  if (energy <= 0 || energy > 200) throw err('Enter the kWh charged (shown on the charger or receipt)');
+  if (total < 0 || total > 20000) throw err('Enter the amount you paid');
+  const minutes = U.clamp(Math.round(U.num(b.minutes, 0)), 0, 1440);
+  // The driver's reading after charging is the truth; the start is worked back from the energy added.
+  const added = energy * 0.92 / v.batteryKwh * 100;
+  const hasEnd = b.endSoc !== undefined && b.endSoc !== null && b.endSoc !== '';
+  const endSoc = U.clamp(Math.round(hasEnd ? U.num(b.endSoc, v.soc) : v.soc + added), 1, 100);
+  const startSoc = U.clamp(Math.round(U.num(b.startSoc, hasEnd ? endSoc - added : v.soc)), 0, endSoc);
+  const type = b.chargerType === 'AC' ? 'AC' : 'DC';
+  const ended = new Date(); const started = new Date(ended.getTime() - minutes * 60000);
+  const s = { id: DB.id('ses'), userId: u.id, vehicleId: v.id, source: 'manual', stationId: st?.id || null, stationNameManual: st ? null : String(b.stationName || 'Other charger').slice(0, 80), chargerType: type, connector: null, powerKw: minutes ? U.round(energy / (minutes / 60), 1) : null, startSoc, targetSoc: endSoc, endSoc, energyKwh: energy, minutes, ratePerKwh: U.round(total / energy, 2), energyCost: U.round(total / 1.18), serviceFee: 0, idleFee: 0, gst: U.round(total - total / 1.18), total, paid: total, status: 'completed', startedAt: started.toISOString(), endedAt: ended.toISOString(), renewablePct: st?.renewable ? st.renewable.solarPct : 0, bookingId: b.bookingId || null };
+  db().sessions.unshift(s); v.soc = endSoc;
+  if (s.bookingId) { const bk = db().bookings.find((x) => x.id === s.bookingId && x.userId === u.id); if (bk && ['confirmed', 'active'].includes(bk.status)) { bk.status = 'completed'; bk.history.push({ at: U.nowIso(), action: 'charge_logged' }); } }
+  budgetAlert(u);
+  DB.save(); res.json({ session: sessionView(s) });
+}));
 r.get('/sessions/active', (req, res) => { const s = db().sessions.find((x) => x.userId === req.user.id && x.status === 'charging'); res.json({ session: s ? sessionView(s) : null }); });
 r.get('/sessions', (req, res) => {
   const list = db().sessions.filter((s) => s.userId === req.user.id && s.status === 'completed').sort((a, b) => b.endedAt.localeCompare(a.endedAt)).map((s) => sessionView(s));
@@ -528,7 +552,7 @@ r.get('/history/stats', (req, res) => {
     const inB = list.filter((s) => { const t = new Date(s.endedAt).getTime(); return t >= b1 && t < b2; });
     buckets.push({ label: istDate(new Date(b2 - 1)).slice(5), energy: U.round(inB.reduce((a, s) => a + s.energyKwh, 0), 1), spend: U.round(inB.reduce((a, s) => a + s.total, 0)) });
   }
-  const byStation = {}; list.forEach((s) => { const n = db().stations.find((x) => x.id === s.stationId)?.name || s.stationId; byStation[n] = byStation[n] || { name: n, sessions: 0, spend: 0 }; byStation[n].sessions++; byStation[n].spend = U.round(byStation[n].spend + s.total); });
+  const byStation = {}; list.forEach((s) => { const n = db().stations.find((x) => x.id === s.stationId)?.name || s.stationNameManual || 'Other charger'; byStation[n] = byStation[n] || { name: n, sessions: 0, spend: 0 }; byStation[n].sessions++; byStation[n].spend = U.round(byStation[n].spend + s.total); });
   const v = activeVehicle(u); const km = v ? Math.round((energy * 0.92) / v.effKwhPer100 * 100) : 0;
   const greenKwh = U.round(list.reduce((a, s) => a + s.energyKwh * (s.renewablePct || 0) / 100, 0), 1);
   res.json({ period, sessions: list.length, energyKwh: energy, spend, minutes, avgCostPerKwh: energy ? U.round(spend / energy) : 0, avgSessionMin: list.length ? Math.round(minutes / list.length) : 0, kmCharged: km, petrolSaved: Math.round(km / 15 * 103 - spend), co2SavedKg: U.round(km * 0.12 - (energy - greenKwh) * 0.71 * 0.3, 1), greenKwh, dcShare: list.length ? Math.round(list.filter((s) => s.chargerType === 'DC').length / list.length * 100) : 0, buckets, topStations: Object.values(byStation).sort((a, b) => b.sessions - a.sessions).slice(0, 5) });
@@ -572,8 +596,14 @@ r.put('/budget', wrap((req, res) => {
 // =====================================================================
 // EV RESCUE CIRCLE (novelty, C2C) + EMERGENCY (FR15)
 // =====================================================================
-const CAP_LABEL = { v2v: 'V2V top-up from their EV', portable: 'Portable 3.3 kW charger', tyre: 'Tyre / puncture help', van: 'Mobile 30 kW DC van', tow: 'Flat-bed tow' };
-const TYPE_NEEDS = { low_battery: ['v2v', 'portable', 'van'], flat_tyre: ['tyre', 'van'], breakdown: ['tow', 'van'], accident: ['tow', 'van'] };
+const CAP_LABEL = { tow: 'Flat-bed tow for cars', bike_tow: 'Pickup for scooters / e-rickshaws', tyre: 'Tyre / puncture help', mechanic: 'Mechanic / 12 V jump-start', van: 'Partner rescue van' };
+// What can help, by problem and vehicle class. An empty battery cannot be fixed on the spot: the EV is towed to the nearest charger.
+function typeNeeds(type, cls) {
+  const tow = cls === 'car' ? 'tow' : 'bike_tow';
+  const base = { low_battery: [tow], flat_tyre: ['tyre'], breakdown: ['mechanic', tow], accident: [tow] }[type];
+  return base ? [...base, 'van'] : null;
+}
+const TYPE_NEEDS = { low_battery: 1, flat_tyre: 1, breakdown: 1, accident: 1 };
 function helperView(h, p) { return { id: h.id, name: h.name, vehicle: h.helper.vehicle, capabilities: h.helper.capabilities, capabilityLabels: h.helper.capabilities.map((c) => CAP_LABEL[c]), rating: h.helper.rating, rescues: h.helper.rescues, fee: h.helper.fee || 199, lat: h.helper.lat, lng: h.helper.lng, distanceKm: p ? U.round(U.haversine(p, h.helper), 1) : null, partner: h.role === 'partner' }; }
 function rescueView(rq) {
   const helper = rq.helperId ? db().users.find((x) => x.id === rq.helperId) : null;
@@ -589,10 +619,10 @@ r.post('/rescue/requests', wrap((req, res) => {
   const u = req.user; const p = here(req, u); const b = req.body;
   if (db().rescue.find((x) => x.userId === u.id && ['searching', 'accepted', 'arrived'].includes(x.status))) throw err('You already have an active rescue request');
   if (!TYPE_NEEDS[b.type]) throw err('Choose what help you need');
-  const v = activeVehicle(u);
-  const rq = { id: DB.id('rsq'), userId: u.id, type: b.type, lat: p.lat, lng: p.lng, soc: U.num(b.soc, v?.soc ?? 5), vehicle: v ? `${v.make} ${v.model}` : null, regNo: v?.regNo, note: String(b.note || '').slice(0, 300), preferredHelperId: b.helperId || null, status: 'searching', helperId: null, etaMin: null, fee: null, createdAt: U.nowIso(), timeline: [{ at: U.nowIso(), status: 'searching', text: 'Request sent to nearby helpers' }] };
+  const v = activeVehicle(u); const cls = ['car', '2w', '3w'].includes(b.vehicleClass) ? b.vehicleClass : 'car'; const needs = typeNeeds(b.type, cls);
+  const rq = { id: DB.id('rsq'), userId: u.id, type: b.type, vehicleClass: cls, needs, lat: p.lat, lng: p.lng, soc: U.num(b.soc, v?.soc ?? 5), vehicle: v ? `${v.make} ${v.model}` : null, regNo: v?.regNo, note: String(b.note || '').slice(0, 300), preferredHelperId: b.helperId || null, status: 'searching', helperId: null, etaMin: null, fee: null, createdAt: U.nowIso(), timeline: [{ at: U.nowIso(), status: 'searching', text: 'Request sent to nearby helpers' }] };
   db().rescue.unshift(rq);
-  const nearby = db().users.filter((x) => x.helper?.enabled && x.id !== u.id && x.helper.lat && U.haversine(p, x.helper) < 15 && x.helper.capabilities.some((c) => TYPE_NEEDS[b.type].includes(c)));
+  const nearby = db().users.filter((x) => x.helper?.enabled && x.id !== u.id && x.helper.lat && U.haversine(p, x.helper) < 15 && x.helper.capabilities.some((c) => needs.includes(c)));
   nearby.forEach((h) => notify(h.id, 'rescue', 'EV owner needs help nearby', `${rq.vehicle || 'An EV'} · ${b.type.replace('_', ' ')} · ${U.round(U.haversine(p, h.helper), 1)} km away`, { rescueId: rq.id }));
   DB.save(); res.json({ request: rescueView(rq), notified: nearby.length });
 }));
@@ -628,7 +658,7 @@ r.put('/rescue/helper', wrap((req, res) => {
 }));
 r.get('/rescue/incoming', (req, res) => {
   const u = req.user; if (!u.helper?.enabled) return res.json({ requests: [], enabled: false });
-  const list = db().rescue.filter((x) => x.userId !== u.id && ((x.status === 'searching' && U.haversine(x, u.helper) < 15 && u.helper.capabilities.some((c) => TYPE_NEEDS[x.type].includes(c))) || (x.helperId === u.id && ['accepted', 'arrived'].includes(x.status))))
+  const list = db().rescue.filter((x) => x.userId !== u.id && ((x.status === 'searching' && U.haversine(x, u.helper) < 15 && u.helper.capabilities.some((c) => (x.needs || typeNeeds(x.type, x.vehicleClass || 'car') || []).includes(c))) || (x.helperId === u.id && ['accepted', 'arrived'].includes(x.status))))
     .map((x) => ({ ...rescueView(x), distanceKm: U.round(U.haversine(x, u.helper), 1) }));
   res.json({ requests: list, enabled: true, helper: u.helper });
 });

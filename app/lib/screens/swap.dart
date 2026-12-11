@@ -17,7 +17,7 @@ import 'booking.dart';
 import 'station.dart';
 import 'wallet.dart';
 
-const kSwap = Color(0xFF0D9488);
+const kSwap = kBrand;
 
 /// C2C Battery Swap Circle — removable-battery 2-wheelers / 3-wheelers.
 /// "Swap & swap back": take a neighbour's charged pack, leave yours as collateral, swap back within 24 h.
@@ -54,7 +54,7 @@ class SwapScreen extends StatelessWidget {
               ])
                 Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t)),
               const SizedBox(height: 6),
-              const Text('Cars cannot swap packs (300–600 kg, high-voltage, fixed to the car). For cars, use V2V top-up in the Rescue Circle.', style: TextStyle(fontWeight: FontWeight.w600)),
+              const Text('Cars cannot swap packs (300–600 kg, high-voltage, fixed to the car). A car with an empty battery is towed to the nearest charger through the Rescue Circle.', style: TextStyle(fontWeight: FontWeight.w600)),
             ]),
           ),
         ),
@@ -126,7 +126,7 @@ class _FindPacksState extends State<_FindPacks> {
       ),
       if (model == null) ...[
         const SizedBox(height: 20),
-        const EmptyBox(icon: Icons.battery_charging_full_rounded, title: 'Choose your pack model', subtitle: 'C2C swap works for scooters and e-rickshaws with removable batteries. Drive a car? Use V2V top-up in the Rescue Circle.'),
+        const EmptyBox(icon: Icons.battery_charging_full_rounded, title: 'Choose your pack model', subtitle: 'C2C swap works for scooters and e-rickshaws with removable batteries. Drive a car? Use the Rescue Circle: a flat-bed tow takes it to the nearest charger.'),
       ] else
         AsyncView<J>(
           key: ValueKey('$model$version'),
@@ -329,7 +329,7 @@ class _SwapTrackScreenState extends State<SwapTrackScreen> {
         if (st == 'accepted' || st == 'swapped')
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: kSwap, borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
             child: Column(children: [
               const Text('Swap code', style: TextStyle(color: Colors.white70)),
               Text(q.s('code'), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 8)),
@@ -377,7 +377,7 @@ class _MySwaps extends StatelessWidget {
             const SizedBox(height: 4),
             const Text('List it and earn a swap fee when a nearby rider runs low.'),
             const SizedBox(height: 10),
-            FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: kSwap), onPressed: () => push(context, const ListPackScreen()).then((_) => reload()), icon: const Icon(Icons.add_rounded), label: const Text('List a spare pack')),
+            FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: kSwap, foregroundColor: Colors.white), onPressed: () => push(context, const ListPackScreen()).then((_) => reload()), icon: const Icon(Icons.add_rounded), label: const Text('List a spare pack')),
           ]),
         ),
         const SectionHeader('My swaps'),
