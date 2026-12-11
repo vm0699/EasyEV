@@ -61,7 +61,7 @@ function pay(user, amount, method, purpose, refId, details = {}) {
     const n = String(details.cardNumber || '').replace(/\s/g, '');
     if (!/^\d{16}$/.test(n) || !luhn(n)) throw err('Card number is not valid');
     if (n === '4000000000000002') throw err('Payment declined by bank (test card). Try another card.', 402);
-  } else if (method !== 'netbanking') throw err('Unsupported payment method');
+  } else if (method !== 'netbanking' && method !== 'applepay') throw err('Unsupported payment method');
   const p = { id: DB.id('pay'), userId: user.id, purpose, refId, amount, method, status: 'success', gatewayRef: 'SIM' + Date.now().toString().slice(-10), gateway: method === 'wallet' ? 'wallet' : 'simulated (Razorpay in Phase 2)', createdAt: U.nowIso() };
   db().payments.unshift(p);
   return p;
@@ -445,7 +445,7 @@ r.post('/bookings/:id/cancel', wrap((req, res) => {
 r.get('/wallet', (req, res) => res.json({ balance: req.user.wallet, txns: db().walletTxns.filter((t) => t.userId === req.user.id).slice(0, 60), payments: db().payments.filter((p) => p.userId === req.user.id).slice(0, 30) }));
 r.post('/wallet/topup', wrap((req, res) => {
   const amt = U.num(req.body.amount); if (!(amt >= 100 && amt <= 10000)) throw err('Top-up must be between ₹100 and ₹10,000');
-  if (req.body.method === 'wallet') throw err('Choose UPI, card or net banking');
+  if (req.body.method === 'wallet') throw err('Choose UPI, card, Apple Pay or net banking');
   const p = pay(req.user, amt, req.body.method, 'topup', null, req.body);
   refund(req.user, amt, `Wallet top-up (${p.method.toUpperCase()})`);
   notify(req.user.id, 'wallet', 'Wallet topped up', `₹${amt} added. New balance ₹${Math.round(req.user.wallet)}.`);

@@ -9,9 +9,9 @@ import '../core/theme.dart';
 import '../widgets/ui.dart';
 import 'charge_log.dart';
 import 'profile.dart';
-import 'shell.dart';
 import 'smart.dart';
 import 'station.dart';
+import 'trip.dart';
 import 'vehicle.dart';
 import 'weather.dart';
 
@@ -188,14 +188,14 @@ class _HomeTabState extends State<HomeTab> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.outline)),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => shellTab.value = 1,
+        onTap: () => push(context, const TripPlannerScreen()),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 7, 7, 7),
           child: Row(children: [
             Icon(Icons.search_rounded, color: Theme.of(context).hintColor),
             const SizedBox(width: 10),
-            Expanded(child: Text('Find a charger near you', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15))),
-            Container(width: 42, height: 42, decoration: const BoxDecoration(color: kLime, shape: BoxShape.circle), child: const Icon(Icons.map_outlined, color: kInk, size: 20)),
+            Expanded(child: Text('Start a journey', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15))),
+            Container(width: 42, height: 42, decoration: const BoxDecoration(color: kLime, shape: BoxShape.circle), child: const Icon(Icons.alt_route_rounded, color: kInk, size: 20)),
           ]),
         ),
       ),
