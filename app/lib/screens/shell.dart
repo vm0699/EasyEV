@@ -5,12 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
 import 'booking.dart';
+import 'explore.dart';
 import 'home.dart';
 import 'map_screen.dart';
 import 'profile.dart';
-import 'wallet.dart';
 
-/// Current bottom-navigation tab (0 Home, 1 Map, 2 Bookings, 3 Wallet, 4 Profile).
+/// Current bottom-navigation tab (0 Home, 1 Chargers, 2 Explore, 3 Bookings, 4 Account).
 final shellTab = ValueNotifier<int>(0);
 
 class HomeShell extends StatefulWidget {
@@ -41,17 +41,20 @@ class _HomeShellState extends State<HomeShell> {
     return ValueListenableBuilder<int>(
       valueListenable: shellTab,
       builder: (context, tab, _) => Scaffold(
-        body: IndexedStack(index: tab, children: const [HomeTab(), MapTab(), BookingsTab(), WalletTab(), ProfileTab()]),
-        bottomNavigationBar: NavigationBar(
+        body: IndexedStack(index: tab, children: const [HomeTab(), MapTab(), ExploreTab(), BookingsTab(), ProfileTab()]),
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outline))),
+          child: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) => shellTab.value = i,
           destinations: [
             const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
             const NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map_rounded), label: 'Chargers'),
+            const NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'Explore'),
             const NavigationDestination(icon: Icon(Icons.event_note_outlined), selectedIcon: Icon(Icons.event_note_rounded), label: 'Bookings'),
-            const NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet_rounded), label: 'Wallet'),
-            NavigationDestination(icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.person_outline_rounded)), selectedIcon: const Icon(Icons.person_rounded), label: 'Profile'),
+            NavigationDestination(icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.person_outline_rounded)), selectedIcon: const Icon(Icons.person_rounded), label: 'Account'),
           ],
+        ),
         ),
       ),
     );

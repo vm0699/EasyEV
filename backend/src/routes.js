@@ -159,7 +159,7 @@ r.post('/auth/otp/verify', wrap((req, res) => {
     notify(user.id, 'system', 'Welcome to EasyEV', 'Add your EV to get personalised charging recommendations. ₹500 demo credit added to your wallet.');
   }
   user.phoneVerified = true; user.lastLoginAt = U.nowIso(); DB.save();
-  res.json({ token: A.sign({ sub: user.id, role: 'user' }), user, isNew: isNew || !user.name });
+  res.json({ token: A.sign({ sub: user.id, role: 'user', phone: user.phone || undefined, name: user.name || undefined }), user, isNew: isNew || !user.name });
 }));
 r.post('/auth/social', wrap((req, res) => {
   // Phase 1: simulated Google/Apple sign-in. Phase 2: verify the provider ID token server-side.
@@ -172,7 +172,7 @@ r.post('/auth/social', wrap((req, res) => {
     db().users.push(user);
   }
   DB.save();
-  res.json({ token: A.sign({ sub: user.id, role: 'user' }), user, isNew, needsPhone: !user.phone });
+  res.json({ token: A.sign({ sub: user.id, role: 'user', phone: user.phone || undefined, name: user.name || undefined }), user, isNew, needsPhone: !user.phone });
 }));
 r.get('/config', (req, res) => res.json({
   appName: 'EasyEV', phase: 1, demoSpeed: DEMO_SPEED, currency: 'INR',
@@ -186,7 +186,8 @@ r.use(A.requireUser);
 r.get('/me', (req, res) => {
   const u = req.user;
   const active = db().sessions.find((s) => s.userId === u.id && s.status === 'charging');
-  res.json({ user: u, vehicles: myVehicles(u), activeVehicle: activeVehicle(u), unread: db().notifications.filter((n) => n.userId === u.id && !n.read).length, activeSessionId: active?.id || null, family: u.familyId ? db().families.find((f) => f.id === u.familyId)?.name : null });
+  // A fresh token on every app start keeps the driver signed in (sliding 30-day expiry).
+  res.json({ token: A.sign({ sub: u.id, role: 'user', phone: u.phone || undefined, name: u.name || undefined }), user: u, vehicles: myVehicles(u), activeVehicle: activeVehicle(u), unread: db().notifications.filter((n) => n.userId === u.id && !n.read).length, activeSessionId: active?.id || null, family: u.familyId ? db().families.find((f) => f.id === u.familyId)?.name : null });
 });
 r.put('/me', wrap((req, res) => {
   const u = req.user; const b = req.body;

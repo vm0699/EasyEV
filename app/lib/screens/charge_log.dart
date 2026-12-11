@@ -77,7 +77,7 @@ class _LogChargeScreenState extends State<LogChargeScreen> {
         Text('Start and stop charging on the charger or the operator app. Then note it here so your history, budget and battery care stay accurate.', style: TextStyle(color: Theme.of(context).hintColor)),
         const SizedBox(height: 16),
         if (widget.stationId != null)
-          Panel(padding: const EdgeInsets.all(14), child: Row(children: [const Icon(Icons.ev_station_rounded), const SizedBox(width: 10), Expanded(child: Text(widget.stationName ?? 'This station', style: const TextStyle(fontWeight: FontWeight.w700)))]))
+          Panel(padding: const EdgeInsets.all(14), child: Row(children: [const Icon(Icons.ev_station_rounded), const SizedBox(width: 10), Expanded(child: Text(widget.stationName ?? 'This station', style: const TextStyle(fontWeight: FontWeight.w500)))]))
         else ...[
           DropdownButtonFormField<String>(
             value: stationId,
@@ -110,7 +110,7 @@ class _LogChargeScreenState extends State<LogChargeScreen> {
           Panel(padding: const EdgeInsets.all(14), child: Row(children: [
             const Icon(Icons.calculate_outlined),
             const SizedBox(width: 10),
-            Expanded(child: Text('₹${(a / e).toStringAsFixed(1)} per kWh${v != null ? ' · about ${(e * .92 / v.d('batteryKwh') * 100).round()}% of your battery' : ''}', style: const TextStyle(fontWeight: FontWeight.w700))),
+            Expanded(child: Text('₹${(a / e).toStringAsFixed(1)} per kWh${v != null ? ' · about ${(e * .92 / v.d('batteryKwh') * 100).round()}% of your battery' : ''}', style: const TextStyle(fontWeight: FontWeight.w500))),
           ])),
         const Phase2Note('Starting and stopping a charge from the app needs the charger operator (OCPP/OCPI) or a car connection. Phase 2 adds this, so charges are recorded automatically.'),
       ]),
@@ -130,7 +130,7 @@ class ChargeDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Charge details')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(s.s('stationName', 'Charger'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+        Text(s.s('stationName', 'Charger'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.4)),
         const SizedBox(height: 4),
         Row(children: [Text(fmtFull(s.s('endedAt')), style: TextStyle(color: Theme.of(context).hintColor)), const SizedBox(width: 8), if (manual) const LimeBadge('Logged by you')]),
         const SizedBox(height: 16),

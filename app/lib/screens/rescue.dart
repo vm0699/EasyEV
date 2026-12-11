@@ -122,7 +122,7 @@ class _GetHelpState extends State<_GetHelp> {
             child: Row(children: [
               const Icon(Icons.support_agent_rounded, color: kInfo, size: 34),
               const SizedBox(width: 12),
-              Expanded(child: Text('Your rescue request is ${titleCase(active!.s('status'))}\nTap to track', style: const TextStyle(fontWeight: FontWeight.w700))),
+              Expanded(child: Text('Your rescue request is ${titleCase(active!.s('status'))}\nTap to track', style: const TextStyle(fontWeight: FontWeight.w500))),
               const Icon(Icons.chevron_right_rounded),
             ]),
           ),
@@ -133,7 +133,7 @@ class _GetHelpState extends State<_GetHelp> {
             borderRadius: BorderRadius.circular(18),
             child: EvMap(zoom: 12.2, interactive: false, markers: [
               for (final h in helpers)
-                Marker(point: LatLng(h.d('lat'), h.d('lng')), width: 36, height: 36, child: PinMarker(color: h.b('partner') ? kPurple : (matching.contains(h) ? const Color(0xFF16A34A) : Colors.grey), icon: h.b('partner') ? Icons.local_shipping_rounded : Icons.volunteer_activism_rounded)),
+                Marker(point: LatLng(h.d('lat'), h.d('lng')), width: 36, height: 36, child: PinMarker(color: h.b('partner') ? kPurple : (matching.contains(h) ? kLime : Colors.grey), icon: h.b('partner') ? Icons.local_shipping_rounded : Icons.volunteer_activism_rounded)),
             ]),
           ),
         ),
@@ -166,11 +166,11 @@ class _GetHelpState extends State<_GetHelp> {
                 IconCircle(h.b('partner') ? Icons.local_shipping_rounded : Icons.person_rounded, h.b('partner') ? kPurple : kBrand),
                 const SizedBox(width: 10),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(h.s('name'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(h.s('name'), style: const TextStyle(fontWeight: FontWeight.w500)),
                   Text('${h.s('vehicle')} · ★ ${h.d('rating')} · ${h.i('rescues')} rescues', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                   Wrap(spacing: 4, children: [for (final c in h.ls('capabilities')) Icon(capIcon(c), size: 16, color: kInfo)]),
                 ])),
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(km(h.d('distanceKm')), style: const TextStyle(fontWeight: FontWeight.w800)), Text(inr(h.d('fee')), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))]),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(km(h.d('distanceKm')), style: const TextStyle(fontWeight: FontWeight.w600)), Text(inr(h.d('fee')), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))]),
                 if (preferred == h.s('id')) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.check_circle, color: kBrand)),
               ]),
             ),
@@ -285,27 +285,27 @@ class _RescueTrackScreenState extends State<RescueTrackScreen> {
                 Column(children: [
                   CircleAvatar(radius: 14, backgroundColor: i <= idx ? kBrand : Colors.grey.shade300, child: Icon(i < idx || st == 'completed' ? Icons.check : Icons.circle, size: 14, color: Colors.white)),
                   const SizedBox(height: 4),
-                  Text(titleCase(steps[i]), style: TextStyle(fontSize: 10.5, fontWeight: i == idx ? FontWeight.w800 : FontWeight.w500)),
+                  Text(titleCase(steps[i]), style: TextStyle(fontSize: 10.5, fontWeight: i == idx ? FontWeight.w600 : FontWeight.w500)),
                 ]),
                 if (i < steps.length - 1) Expanded(child: Container(height: 3, margin: const EdgeInsets.only(bottom: 16), color: i < idx ? kBrand : Colors.grey.shade300)),
               ],
             ]),
             const SizedBox(height: 14),
-            if (st == 'cancelled') const Text('This request was cancelled.', style: TextStyle(fontWeight: FontWeight.w700)),
-            if (st == 'searching') const Row(children: [SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)), SizedBox(width: 12), Expanded(child: Text('Alerting nearby EV owners and partner vans…', style: TextStyle(fontWeight: FontWeight.w700)))]),
+            if (st == 'cancelled') const Text('This request was cancelled.', style: TextStyle(fontWeight: FontWeight.w500)),
+            if (st == 'searching') const Row(children: [SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)), SizedBox(width: 12), Expanded(child: Text('Alerting nearby EV owners and partner vans…', style: TextStyle(fontWeight: FontWeight.w500)))]),
             if (h != null)
               Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   IconCircle(h.b('partner') ? Icons.local_shipping_rounded : Icons.person_rounded, h.b('partner') ? kPurple : kBrand, size: 48),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(h.s('name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    Text(h.s('name'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                     Text('${h.s('vehicle')} · ★ ${h.d('rating')}', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12.5)),
                   ])),
-                  if (st == 'accepted') Column(children: [Text('${r.i('etaMin')} min', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)), Text(r.has('distanceKm') ? km(r.d('distanceKm')) : '', style: const TextStyle(fontSize: 12))]),
+                  if (st == 'accepted') Column(children: [Text('${r.i('etaMin')} min', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)), Text(r.has('distanceKm') ? km(r.d('distanceKm')) : '', style: const TextStyle(fontSize: 12))]),
                 ]),
                 const SizedBox(height: 8),
-                Wrap(spacing: 6, runSpacing: 6, children: [for (final c in h.ls('capabilityLabels')) Tag(c, color: kInfo)]),
+                Wrap(spacing: 6, runSpacing: 6, children: [for (final c in h.ls('capabilityLabels')) Tag(c)]),
                 const SizedBox(height: 10),
                 Row(children: [
                   Expanded(child: OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse('tel:+910000000000')), icon: const Icon(Icons.call_rounded), label: const Text('Call (masked)'))),
@@ -315,7 +315,7 @@ class _RescueTrackScreenState extends State<RescueTrackScreen> {
               ])),
             const SizedBox(height: 12),
             if (st == 'arrived') BusyButton('Job done · pay ${inr(r.d('fee', 199))}', icon: Icons.task_alt_rounded, onPressed: _complete),
-            if (st == 'completed') Panel(color: kBrand.withValues(alpha: .1), child: Text('Completed. Thank you for using the Rescue Circle${r.has('rating') ? ' · you rated ${r.i('rating')}★' : ''}.', style: const TextStyle(fontWeight: FontWeight.w700))),
+            if (st == 'completed') Panel(color: kBrand.withValues(alpha: .1), child: Text('Completed. Thank you for using the Rescue Circle${r.has('rating') ? ' · you rated ${r.i('rating')}★' : ''}.', style: const TextStyle(fontWeight: FontWeight.w500))),
             if (st == 'searching' || st == 'accepted') ...[
               const SizedBox(height: 8),
               BusyButton('Cancel request', outlined: true, onPressed: () async {
@@ -389,11 +389,11 @@ class _HelperModeViewState extends State<HelperModeView> {
           contentPadding: EdgeInsets.zero,
           value: enabled,
           onChanged: (v) => guard(context, () => _save(v)),
-          title: const Text('I can help stranded EV drivers', style: TextStyle(fontWeight: FontWeight.w800)),
+          title: const Text('I can help stranded EV drivers', style: TextStyle(fontWeight: FontWeight.w600)),
           subtitle: const Text('You get alerts for requests within 15 km and earn 85% of the fee.'),
         ),
         const Divider(),
-        const Text('I can offer', style: TextStyle(fontWeight: FontWeight.w700)),
+        const Text('I can offer', style: TextStyle(fontWeight: FontWeight.w500)),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final e in capLabels.entries) FilterChip(avatar: Icon(capIcon(e.key), size: 18), label: Text(e.value), selected: caps.contains(e.key), onSelected: (v) => setState(() => v ? caps.add(e.key) : caps.remove(e.key))),
         ]),
@@ -412,7 +412,7 @@ class _HelperModeViewState extends State<HelperModeView> {
               IconCircle(needTypes[r.s('type')]?.$2 ?? Icons.help, kDanger),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(needTypes[r.s('type')]?.$1 ?? r.s('type'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(needTypes[r.s('type')]?.$1 ?? r.s('type'), style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text('${r.s('requesterName')} · ${r.s('vehicle')} · ${r.i('soc')}% · ${km(r.d('distanceKm'))} away', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
               ])),
               StatusTag(r.s('status')),
@@ -489,12 +489,12 @@ class _SosScreenState extends State<SosScreen> {
                 height: 200,
                 decoration: BoxDecoration(color: kDanger, shape: BoxShape.circle, boxShadow: [BoxShadow(color: kDanger.withValues(alpha: .4), blurRadius: 30, spreadRadius: 8)]),
                 alignment: Alignment.center,
-                child: Text(countdown > 0 ? '$countdown' : 'SOS', style: const TextStyle(color: Colors.white, fontSize: 56, fontWeight: FontWeight.w900)),
+                child: Text(countdown > 0 ? '$countdown' : 'SOS', style: const TextStyle(color: Colors.white, fontSize: 56, fontWeight: FontWeight.w600)),
               ),
             ),
           ),
           const SizedBox(height: 16),
-          Text(countdown > 0 ? 'Sending in $countdown… tap to cancel' : 'Tap to alert your emergency contacts with your live location', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(countdown > 0 ? 'Sending in $countdown… tap to cancel' : 'Tap to alert your emergency contacts with your live location', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w500)),
           const SizedBox(height: 16),
           SwitchListTile(value: dispatchVan, onChanged: (v) => setState(() => dispatchVan = v), title: const Text('Also dispatch emergency charging van'), subtitle: const Text('Nearest partner van with 30 kW mobile DC charger · ₹499')),
           const SectionHeader('Emergency contacts'),
@@ -504,7 +504,7 @@ class _SosScreenState extends State<SosScreen> {
         ] else ...[
           const Icon(Icons.check_circle_rounded, color: kBrand, size: 72),
           const SizedBox(height: 8),
-          const Text('SOS sent', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+          const Text('SOS sent', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
           Text('Contacts notified: ${result!.m('sos').ls('contactsNotified').join(', ').isEmpty ? 'none' : result!.m('sos').ls('contactsNotified').join(', ')}', textAlign: TextAlign.center),
           const SizedBox(height: 16),
           if (result!.mo('rescue') != null)

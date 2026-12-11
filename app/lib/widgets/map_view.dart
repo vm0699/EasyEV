@@ -41,7 +41,7 @@ class EvMap extends StatelessWidget {
           interactionOptions: InteractionOptions(flags: interactive ? InteractiveFlag.all & ~InteractiveFlag.rotate : InteractiveFlag.none),
         ),
         children: [
-          TileLayer(urlTemplate: url, userAgentPackageName: 'com.easyev.easyev', maxZoom: 19, tileBuilder: dark && !mapbox ? darkModeTileBuilder : null),
+          TileLayer(urlTemplate: url, userAgentPackageName: 'com.easyev.easyev', maxZoom: 19, tileBuilder: dark && !mapbox ? _voltraDarkTiles : null),
           if (circles.isNotEmpty) CircleLayer(circles: circles),
           if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),
           MarkerLayer(markers: [
@@ -73,6 +73,8 @@ class UserDot extends StatelessWidget {
       );
 }
 
+/// Map marker in the Figma "Find a charger" style: a dark pill with a status dot and a mono count.
+/// Without a label it is a small dark circle with a coloured icon.
 class PinMarker extends StatelessWidget {
   final Color color;
   final IconData icon;
@@ -80,18 +82,42 @@ class PinMarker extends StatelessWidget {
   final bool selected;
   const PinMarker({super.key, required this.color, this.icon = Icons.ev_station_rounded, this.label, this.selected = false});
   @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          padding: EdgeInsets.all(selected ? 7 : 5),
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: selected ? 3 : 2), boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black26)]),
-          child: Icon(icon, color: Colors.white, size: selected ? 20 : 15),
-        ),
-        if (label != null)
-          Container(
-            margin: const EdgeInsets.only(top: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)),
-            child: Text(label!, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.black87)),
-          ),
-      ]);
+  Widget build(BuildContext context) {
+    final bg = selected ? kLime : kHero;
+    final fg = selected ? kInk : Colors.white;
+    if (label == null) {
+      return Container(
+        width: selected ? 34 : 28,
+        height: selected ? 34 : 28,
+        decoration: BoxDecoration(color: bg, shape: BoxShape.circle, border: Border.all(color: selected ? kInk : color, width: 1.5), boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black38)]),
+        child: Icon(icon, color: selected ? kInk : color, size: selected ? 18 : 15),
+      );
+    }
+    return Center(
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: selected ? 10 : 8, vertical: selected ? 6 : 4),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20), border: Border.all(color: selected ? kInk : kHeroLine), boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black38)]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 7, height: 7, decoration: BoxDecoration(color: selected ? kInk : color, shape: BoxShape.circle)),
+          const SizedBox(width: 5),
+          Text(label!, style: mono(size: selected ? 12 : 11, weight: FontWeight.w500, color: fg)),
+        ]),
+      ),
+    );
+  }
+}
+
+
+/// Quiet, desaturated dark map like the Voltra "Find a charger" screen: inverted greyscale with a faint green tint.
+Widget _voltraDarkTiles(BuildContext context, Widget tile, TileImage image) {
+  const k = -0.20;
+  return ColorFiltered(
+    colorFilter: const ColorFilter.matrix([
+      k * 0.2126, k * 0.7152, k * 0.0722, 0, 64, //
+      k * 0.2126, k * 0.7152, k * 0.0722, 0, 72, //
+      k * 0.2126, k * 0.7152, k * 0.0722, 0, 66, //
+      0, 0, 0, 1, 0,
+    ]),
+    child: tile,
+  );
 }

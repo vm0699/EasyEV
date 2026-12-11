@@ -121,7 +121,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
       const SizedBox(height: 4),
       Text('Shows chargers ahead on the way and warns you when the battery runs low.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
       const SizedBox(height: 12),
-      if (!p.b('feasible')) Panel(color: kDanger.withValues(alpha: .1), child: Text(p.s('warning'), style: const TextStyle(fontWeight: FontWeight.w700, color: kDanger))),
+      if (!p.b('feasible')) Panel(color: kDanger.withValues(alpha: .1), child: Text(p.s('warning'), style: const TextStyle(fontWeight: FontWeight.w500, color: kDanger))),
       GridView.count(
         crossAxisCount: 3,
         shrinkWrap: true,
@@ -148,12 +148,12 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
               const IconCircle(Icons.ev_station_rounded, kAccent),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.m('station').s('name'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(s.m('station').s('name'), style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text('at km ${s.i('atKm')} · ${s.s('chargerLabel')} · detour ${s.d('detourKm')} km', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
               ])),
             ]),
             const SizedBox(height: 8),
-            Text('Arrive ${s.i('arriveSoc')}% → charge to ${s.i('departSoc')}% · ${mins(s.i('chargeMin'))} · ${inr(s.d('cost'))}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text('Arrive ${s.i('arriveSoc')}% → charge to ${s.i('departSoc')}% · ${mins(s.i('chargeMin'))} · ${inr(s.d('cost'))}', style: const TextStyle(fontWeight: FontWeight.w500)),
             Wrap(spacing: 6, children: [for (final a in s.m('station').ls('amenities')) Icon(amenityIcon(a), size: 16)]),
             const SizedBox(height: 8),
             Row(children: [
@@ -168,5 +168,5 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
     ];
   }
 
-  Widget _stopTile(IconData i, Color c, String t, String s) => ListTile(contentPadding: EdgeInsets.zero, leading: IconCircle(i, c), title: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(s));
+  Widget _stopTile(IconData i, Color c, String t, String s) => ListTile(contentPadding: EdgeInsets.zero, leading: IconCircle(i, c), title: Text(t, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text(s));
 }

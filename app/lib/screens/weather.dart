@@ -72,7 +72,7 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (climate != null) _now(climate!),
         const SectionHeader('Can I drive there?'),
-        const Text('Where are you driving?', style: TextStyle(fontWeight: FontWeight.w800)),
+        const Text('Where are you driving?', style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: options.contains(dest) ? dest : null,
@@ -81,7 +81,7 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
           onChanged: (v) => setState(() => dest = v!),
         ),
         const SizedBox(height: 12),
-        const Text('When do you leave?', style: TextStyle(fontWeight: FontWeight.w800)),
+        const Text('When do you leave?', style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final h in [0, 1, 2, 3, 5, 8, 10, 12])
@@ -97,21 +97,26 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
   }
 
   List<Widget> _result(J r) {
-    final c = threatColor(r.s('level'));
+    final c = r.s('level') == 'Low' ? kLime : threatColor(r.s('level'));
     return [
       const SizedBox(height: 16),
       Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(20), border: Border.all(color: c.withValues(alpha: .5))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(r.b('canDrive') ? Icons.check_circle_rounded : Icons.warning_rounded, color: Colors.white, size: 30),
-            const SizedBox(width: 10),
-            Expanded(child: Text('${r.s('level')} risk · ${r.s('destination')}', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900))),
-            Text('${r.i('score')}/100', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+            Expanded(child: Text('DRIVE RISK · ${r.s('destination').toUpperCase()}', style: mono(size: 11, letterSpacing: 1.1, color: const Color(0xFF8A958E)))),
+            Tag('${r.s('level')} risk', color: c, icon: r.b('canDrive') ? Icons.check_circle_outline_rounded : Icons.warning_amber_rounded, onDark: true),
+          ]),
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('${r.i('score')}', style: mono(size: 44, weight: FontWeight.w500, color: Colors.white, letterSpacing: -1.5, height: 1)),
+            Padding(padding: const EdgeInsets.only(bottom: 5, left: 4), child: Text('/100', style: mono(size: 14, color: const Color(0xFF8A958E)))),
           ]),
           const SizedBox(height: 10),
-          Text(r.s('verdict'), style: const TextStyle(color: Colors.white, fontSize: 15.5, height: 1.35)),
+          ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: r.i('score') / 100, minHeight: 5, color: c, backgroundColor: Colors.white.withValues(alpha: .08))),
+          const SizedBox(height: 12),
+          Text(r.s('verdict'), style: const TextStyle(color: Colors.white, fontSize: 14.5, height: 1.4)),
         ]),
       ),
       const SizedBox(height: 12),
@@ -120,7 +125,7 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
         const SizedBox(width: 8),
         Expanded(child: StatTile('Your range', r.has('estimatedRangeKm') ? '${r.i('estimatedRangeKm')} km' : '—', Icons.route_rounded, color: kInfo)),
         const SizedBox(width: 8),
-        Expanded(child: StatTile('Flood risk', '${(r.d('floodRisk') * 100).round()}%', Icons.water_rounded, color: const Color(0xFF0891B2))),
+        Expanded(child: StatTile('Flood risk', '${(r.d('floodRisk') * 100).round()}%', Icons.water_rounded, color: kInfo)),
       ]),
       for (final a in r.l('alerts')) ...[
         const SizedBox(height: 12),
@@ -143,12 +148,12 @@ class _WeatherRiskScreenState extends State<WeatherRiskScreen> {
     final icon = now.d('rainMm') > 1 ? Icons.thunderstorm_rounded : now.d('tempC') >= 33 ? Icons.wb_sunny_rounded : Icons.cloud_rounded;
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
+      decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(20), border: Border.all(color: kHeroLine)),
       child: Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [const Icon(Icons.location_on_rounded, color: kLime, size: 16), const SizedBox(width: 4), Text(app.locationIsReal ? 'Your location' : 'Guindy, Chennai', style: const TextStyle(color: Colors.white70))]),
           const SizedBox(height: 6),
-          Text('${now.d('tempC').round()}°C', style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w900, letterSpacing: -1.5, height: 1)),
+          Text('${now.d('tempC').round()}°C', style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w600, letterSpacing: -1.5, height: 1)),
           const SizedBox(height: 6),
           Text('${now.s('condition')} · feels ${now.d('feelsLikeC').round()}° · humidity ${now.i('humidity')}%', style: const TextStyle(color: Colors.white70)),
         ])),

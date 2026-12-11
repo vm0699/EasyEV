@@ -88,7 +88,7 @@ class _MapTabState extends State<MapTab> {
 
   Color _pinColor(J s) {
     if (s.i('compatibleCount') == 0) return Colors.grey;
-    if (s.i('freeCount') > 0) return const Color(0xFF16A34A);
+    if (s.i('freeCount') > 0) return kLime;
     if (s.m('reliability').i('faultyChargers') == s.i('totalCount')) return kDanger;
     return kWarn;
   }
@@ -147,12 +147,11 @@ class _MapTabState extends State<MapTab> {
                             for (final s in stations)
                               Marker(
                                 point: LatLng(s.d('lat'), s.d('lng')),
-                                width: 44,
-                                height: 52,
-                                alignment: Alignment.topCenter,
+                                width: 76,
+                                height: 34,
                                 child: GestureDetector(
                                   onTap: () => setState(() => selected = s),
-                                  child: PinMarker(color: _pinColor(s), selected: selected?.s('id') == s.s('id'), label: s.i('compatibleCount') > 0 ? '${s.i('freeCount')}/${s.i('compatibleCount')}' : null),
+                                  child: PinMarker(color: _pinColor(s), selected: selected?.s('id') == s.s('id'), label: s.i('compatibleCount') > 0 ? (s.i('freeCount') > 0 ? '${s.i('freeCount')} free' : 'Busy') : '—'),
                                 ),
                               ),
                           ],
@@ -173,9 +172,9 @@ class _MapTabState extends State<MapTab> {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black12)]),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              if (loading) const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)) else const Icon(Icons.circle, size: 10, color: Color(0xFF16A34A)),
+                              if (loading) const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)) else const Icon(Icons.circle, size: 10, color: kLime),
                               const SizedBox(width: 6),
-                              Text('${stations.length} stations · sample data', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              Text('${stations.length} stations · sample data', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
                             ]),
                           ),
                         ),
@@ -198,7 +197,7 @@ class _MapTabState extends State<MapTab> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(color: Theme.of(context).cardColor.withValues(alpha: .92), borderRadius: BorderRadius.circular(10)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (final e in [('Free', const Color(0xFF16A34A)), ('Busy', kWarn), ('Down', kDanger), ('Other EVs', Colors.grey)]) ...[
+          for (final e in [('Free', kLime), ('Busy', kWarn), ('Down', kDanger), ('Other EVs', Colors.grey)]) ...[
             Icon(Icons.circle, size: 9, color: e.$2),
             const SizedBox(width: 3),
             Text(e.$1, style: const TextStyle(fontSize: 10.5)),
@@ -232,7 +231,7 @@ class _MapTabState extends State<MapTab> {
         itemBuilder: (c, i) {
           if (i == 0) {
             return Row(children: [
-              Text('${stations.length} stations', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text('${stations.length} stations', style: const TextStyle(fontWeight: FontWeight.w500)),
               const Spacer(),
               Text(updated == null ? '' : 'Updated ${fmtTime(updated!.toIso8601String())}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
             ]);
@@ -256,14 +255,14 @@ class _MapTabState extends State<MapTab> {
           }
 
           Widget group(String title, List<(String?, String)> opts, String? value, void Function(String?) onSel) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(padding: const EdgeInsets.only(top: 14, bottom: 6), child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
+                Padding(padding: const EdgeInsets.only(top: 14, bottom: 6), child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
                 Wrap(spacing: 6, runSpacing: 6, children: [for (final o in opts) ChoiceChip(label: Text(o.$2), selected: value == o.$1, onSelected: (_) => upd(() => onSel(o.$1)))]),
               ]);
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             child: SingleChildScrollView(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Filters', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                const Text('Filters', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                 group('Connector', [(null, 'Any'), ('CCS2', 'CCS2'), ('Type 2', 'Type 2 AC'), ('CHAdeMO', 'CHAdeMO'), ('Bharat DC-001', 'Bharat DC-001')], connector, (v) => connector = v),
                 group('Charge while you…', [(null, 'Any'), ('mall', 'Shop'), ('restaurant', 'Dine'), ('cafe', 'Café'), ('workplace', 'Work'), ('hotel', 'Stay'), ('park', 'Park')], amenity, (v) => amenity = v),
                 group('Network', [(null, 'All'), ('zapgrid', 'ZapGrid'), ('amphub', 'AmpHub'), ('voltway', 'VoltWay'), ('greencharge', 'GreenCharge'), ('plugpoint', 'PlugPoint')], provider, (v) => provider = v),

@@ -105,45 +105,37 @@ class _BestPickState extends State<_BestPick> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (top) const Padding(padding: EdgeInsets.only(bottom: 6), child: LimeBadge('Top pick')),
-            Text(s.s('name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text('${s.s('area')} · ${s.s('providerName')} · ${km(r.d('distanceKm'))}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+            Text(s.s('name'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text('${km(r.d('distanceKm'))} · ${r.m('charger').d('powerKw').round()} kW ${r.m('charger').s('connector')} · ${s.s('providerName')}', style: mono(size: 11.5, color: Theme.of(context).hintColor)),
           ])),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(inr(cost), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('per 10%', style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+            Text(inr(cost), style: mono(size: 22, weight: FontWeight.w500, letterSpacing: -0.6)),
+            Text('per 10%', style: mono(size: 11, color: Theme.of(context).hintColor)),
           ]),
         ]),
         const SizedBox(height: 12),
-        Row(children: [
-          _stat(context, 'Drive', mins(r.i('driveMin'))),
-          _stat(context, 'Wait', r.m('wait').i('minutes') == 0 ? 'None' : mins(r.m('wait').i('minutes'))),
-          _stat(context, '10% in', mins(minutes)),
-          _stat(context, 'Score', '${r.i('score')}'),
+        StatStrip([
+          ('Drive', mins(r.i('driveMin'))),
+          ('Wait', r.m('wait').i('minutes') == 0 ? 'None' : mins(r.m('wait').i('minutes'))),
+          ('10% in', mins(minutes)),
+          ('Score', '${r.i('score')}'),
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
-          Tag('${r.m('charger').s('connector')} ${r.m('charger').d('powerKw')} kW', color: kInfo),
           ReliabilityBadge(r.m('reliability')),
-          if (green != null) Tag('${green.i('solarPct')}% green', color: kBrand, icon: Icons.eco_rounded),
+          if (green != null) Tag('${green.i('solarPct')}% green', color: kLime, icon: Icons.eco_outlined),
         ]),
         const SizedBox(height: 8),
-        for (final reason in r.ls('reasons').take(2)) Text('✓ $reason', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+        for (final reason in r.ls('reasons').take(2)) Text('· $reason', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
         const SizedBox(height: 10),
         Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: () => openNavigation(s.d('lat'), s.d('lng')), icon: const Icon(Icons.navigation_rounded, size: 18), label: const Text('Navigate'))),
+          Expanded(child: OutlinedButton.icon(onPressed: () => openNavigation(s.d('lat'), s.d('lng')), icon: const Icon(Icons.near_me_outlined, size: 18), label: const Text('Navigate'))),
           const SizedBox(width: 8),
-          Expanded(child: FilledButton.icon(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => push(context, BookingCreateScreen(stationId: s.s('id'), chargerId: r.s('chargerId'))), icon: const Icon(Icons.event_available_rounded, size: 18), label: const Text('Reserve'))),
+          Expanded(child: FilledButton.icon(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => push(context, BookingCreateScreen(stationId: s.s('id'), chargerId: r.s('chargerId'))), icon: const Icon(Icons.arrow_forward_rounded, size: 18), label: const Text('Reserve'))),
         ]),
       ]),
     );
   }
-
-  Widget _stat(BuildContext context, String l, String v) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l, style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
-          Text(v, style: const TextStyle(fontWeight: FontWeight.w800)),
-        ]),
-      );
 }
 
 /// FR05: cost and time for every 10% of *your* battery at each station.
@@ -174,7 +166,7 @@ class _CostPerStepState extends State<_CostPerStep> {
           Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${d.m('vehicle').s('model')} · ${d.m('vehicle').d('batteryKwh')} kWh battery', style: TextStyle(color: Theme.of(context).hintColor)),
             const SizedBox(height: 4),
-            Text(perStepLabel(step, d.d('stepKwh')), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.4)),
+            Text(perStepLabel(step, d.d('stepKwh')), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.4)),
             const SizedBox(height: 10),
             Wrap(spacing: 6, children: [
               for (final x in [10, 20, 30, 50]) ChoiceChip(label: Text('$x%'), selected: step == x, onSelected: (_) => setState(() => step = x)),
@@ -196,14 +188,14 @@ class _CostPerStepState extends State<_CostPerStep> {
                 padding: const EdgeInsets.all(14),
                 child: Row(children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(r.s('name'), style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(r.s('name'), style: const TextStyle(fontWeight: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text('${r.s('providerName')} · ${r.s('chargerType')} ${r.d('powerKw')} kW · ${km(r.d('distanceKm'))}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                     const SizedBox(height: 2),
                     Text('₹${r.d('ratePerKwh')}/kWh + GST${r.d('sessionFee') > 0 ? ' · + ${inr(r.d('sessionFee'))} per visit' : ''}${r.b('offPeak') ? ' · off-peak' : ''}', style: const TextStyle(fontSize: 11.5)),
                   ])),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(inr(r.d('stepCost')), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: r == rows.first ? kBrand : null)),
-                    Text(mins(r.i('stepMinutes')), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+                    Text(inr(r.d('stepCost')), style: mono(size: 17, weight: FontWeight.w500, color: r == rows.first ? accentOf(context) : null)),
+                    Text(mins(r.i('stepMinutes')), style: mono(size: 11.5, color: Theme.of(context).hintColor)),
                   ]),
                 ]),
               ),
@@ -234,18 +226,18 @@ class QueueScreen extends StatelessWidget {
           return ListView(padding: const EdgeInsets.all(16), children: [
             for (final q in list)
               Panel(child: Column(children: [
-                Text(q.s('stationName'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(q.s('stationName'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 16),
                 if (q.s('status') == 'ready') ...[
                   const Icon(Icons.check_circle_rounded, color: kBrand, size: 64),
-                  const Text('Your charger is free!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                  const Text('Your charger is free!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                   const Text('Held for you for 10 minutes'),
                   const SizedBox(height: 14),
                   FilledButton.icon(onPressed: () => push(context, StationDetailScreen(stationId: q.s('stationId'))), icon: const Icon(Icons.navigation_rounded), label: const Text('Go to the station')),
                 ] else ...[
                   ScoreRing(value: 1 / (q.i('position') + 1), center: '#${q.i('position')}', sub: 'in queue', size: 110, color: kWarn),
                   const SizedBox(height: 14),
-                  Text('Estimated wait ~${q.i('estWaitMin')} min', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text('Estimated wait ~${q.i('estWaitMin')} min', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   Text('${q.s('connector')} · ${q.i('freeChargers')} free right now · joined ${ago(q.s('joinedAt'))}', style: TextStyle(color: Theme.of(context).hintColor)),
                   const SizedBox(height: 6),
                   Text('Prediction uses live charger status, queue length and average session time.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
@@ -298,7 +290,7 @@ class _BatteryScreenState extends State<BatteryScreen> {
         Panel(child: Column(children: [
           SocSlider(label: 'Battery now', value: start, min: 1, max: 95, onChanged: (x) => setState(() => start = x)),
           SocSlider(label: 'I want to charge to', value: target, min: (start + 1).clamp(2, 100), max: 100, onChanged: (x) => setState(() => target = x)),
-          Row(children: [const Text('Charger power', style: TextStyle(fontWeight: FontWeight.w600)), Expanded(child: Slider(value: power.clamp(3.3, maxP), min: 3.3, max: maxP, onChanged: (x) => setState(() => power = x))), Text('${power.round()} kW', style: const TextStyle(fontWeight: FontWeight.w800))]),
+          Row(children: [const Text('Charger power', style: TextStyle(fontWeight: FontWeight.w600)), Expanded(child: Slider(value: power.clamp(3.3, maxP), min: 3.3, max: maxP, onChanged: (x) => setState(() => power = x))), Text('${power.round()} kW', style: const TextStyle(fontWeight: FontWeight.w600))]),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: trip, onChanged: (x) => setState(() => trip = x), title: const Text('Long trip tomorrow')),
           Align(alignment: Alignment.centerRight, child: FilledButton.tonal(onPressed: () => setState(() => version++), child: const Text('Get advice'))),
         ])),
@@ -341,13 +333,13 @@ class _BatteryScreenState extends State<BatteryScreen> {
         color: c.withValues(alpha: .07),
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [Icon(good ? Icons.thumb_up_alt_rounded : Icons.person_rounded, size: 16, color: c), const SizedBox(width: 6), Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: c))]),
+          Row(children: [Icon(good ? Icons.thumb_up_alt_rounded : Icons.person_rounded, size: 16, color: c), const SizedBox(width: 6), Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: c))]),
           const SizedBox(height: 8),
-          Text('${p.i('targetSoc')}%', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+          Text('${p.i('targetSoc')}%', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
           Text('at ≤ ${p.d('powerKw')} kW', style: const TextStyle(fontWeight: FontWeight.w600)),
           Text(p.has('minutes') ? mins(p.i('minutes')) : '—', style: TextStyle(color: Theme.of(context).hintColor)),
           const Divider(),
-          Text('Wear ${inr(p.d('wearCost'))}', style: TextStyle(fontWeight: FontWeight.w800, color: c)),
+          Text('Wear ${inr(p.d('wearCost'))}', style: TextStyle(fontWeight: FontWeight.w600, color: c)),
         ]),
       );
 }

@@ -42,18 +42,18 @@ class GarageScreen extends StatelessWidget {
           const IconCircle(Icons.directions_car_filled_rounded, kBrand, size: 46),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${v.s('make')} ${v.s('model')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Text('${v.s('make')} ${v.s('model')}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
             Text(v.s('regNo', 'Registration not added'), style: TextStyle(color: Theme.of(context).hintColor)),
           ])),
           if (active) const Tag('Active', color: kBrand),
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
-          Tag('${v.d('batteryKwh')} kWh', color: kInfo),
-          Tag(v.ls('connectors').join(' / '), color: kPurple),
-          Tag(v.d('maxDcKw') > 0 ? 'DC ${v.d('maxDcKw').round()} kW' : 'AC only', color: kAccent),
+          Tag('${v.d('batteryKwh')} kWh'),
+          Tag(v.ls('connectors').join(' / ')),
+          Tag(v.d('maxDcKw') > 0 ? 'DC ${v.d('maxDcKw').round()} kW' : 'AC only'),
           Tag('${v.i('soc')}% now', color: kBrand),
-          if (v.b('v2l')) const Tag('V2L capable', color: Colors.teal),
+          if (v.b('v2l')) const Tag('V2L capable'),
           Tag(ver == 'verified' ? 'Verified' : ver == 'pending' ? 'Under review' : ver == 'rejected' ? 'Rejected' : 'Not verified', color: statusColor(ver == 'not_submitted' ? 'x' : ver)),
         ]),
         if (ver == 'rejected' && v.m('verification').s('note').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Reason: ${v.m('verification').s('note')}', style: const TextStyle(color: kDanger, fontSize: 12.5))),
@@ -170,7 +170,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                   Expanded(child: TextField(controller: ac, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max AC kW'))),
                 ]),
                 const SizedBox(height: 10),
-                const Text('Connector types', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Text('Connector types', style: TextStyle(fontWeight: FontWeight.w500)),
                 Wrap(spacing: 8, children: [
                   for (final c in ['CCS2', 'Type 2', 'CHAdeMO', 'Bharat DC-001'])
                     FilterChip(label: Text(c), selected: connectors.contains(c), onSelected: (v) => setState(() => v ? connectors.add(c) : connectors.remove(c))),
@@ -239,7 +239,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
             ? ListView(padding: const EdgeInsets.all(20), children: [
                 const Icon(Icons.hourglass_top_rounded, size: 70, color: kInfo),
                 const SizedBox(height: 10),
-                const Text('Submitted for review', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                const Text('Submitted for review', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 Text('An EasyEV admin reviews your RC, usually within 24 hours. You will get a notification.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
                 const SizedBox(height: 10),
@@ -248,10 +248,10 @@ class _VerificationScreenState extends State<VerificationScreen> {
                 FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
               ])
             : ListView(padding: const EdgeInsets.all(16), children: [
-                Text('${widget.vehicle.s('make')} ${widget.vehicle.s('model')}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                Text('${widget.vehicle.s('make')} ${widget.vehicle.s('model')}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 12),
                 Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Why we check your RC', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  const Text('Why we check your RC', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                   const SizedBox(height: 8),
                   for (final t in const [
                     ('What', 'That this EV is registered, matches the number plate, and is in your name (or you drive it).'),
@@ -261,7 +261,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        SizedBox(width: 46, child: Text(t.$1, style: const TextStyle(fontWeight: FontWeight.w800))),
+                        SizedBox(width: 46, child: Text(t.$1, style: const TextStyle(fontWeight: FontWeight.w600))),
                         Expanded(child: Text(t.$2, style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor))),
                       ]),
                     ),

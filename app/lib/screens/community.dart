@@ -61,13 +61,13 @@ class _Find extends StatelessWidget {
                     const IconCircle(Icons.home_rounded, kBrand, size: 46),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(ch.s('name'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(ch.s('name'), style: const TextStyle(fontWeight: FontWeight.w600)),
                       Text('${ch.s('area')} · ${km(ch.d('distanceKm'))} · ${ch.s('hours')}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
                       const SizedBox(height: 6),
                       Wrap(spacing: 6, children: [
-                        Tag('${ch.d('powerKw')} kW ${ch.s('connector')}', color: kInfo),
-                        Tag('₹${ch.d('perKwh')}/kWh', color: kPurple),
-                        Tag('★ ${ch.d('rating')}', color: kAccent),
+                        Tag('${ch.d('powerKw')} kW ${ch.s('connector')}'),
+                        Tag('₹${ch.d('perKwh')}/kWh'),
+                        Tag('★ ${ch.d('rating')}'),
                         if (ch.b('solar')) const Tag('Solar', color: kBrand, icon: Icons.solar_power_rounded),
                       ]),
                     ])),
@@ -93,7 +93,7 @@ class _Mine extends StatelessWidget {
         Panel(
           color: kLime.withValues(alpha: .1),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Earn from your home charger', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            const Text('Earn from your home charger', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             const Text('List your charger, set your price and hours. EasyEV handles bookings, payments and invoices.'),
             const SizedBox(height: 10),
@@ -136,14 +136,14 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Home charger')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(c.s('name'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+        Text(c.s('name'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
         Text('${c.s('area')} · hosted by ${c.s('hostName')}', style: TextStyle(color: Theme.of(context).hintColor)),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
-          Tag('${c.d('powerKw')} kW ${c.s('connector')}', color: kInfo),
-          Tag('₹${c.d('perKwh')}/kWh + ₹${c.d('bookingFee').round()} booking', color: kPurple),
-          Tag('★ ${c.d('rating')} (${c.i('reviewCount')})', color: kAccent),
-          Tag(c.s('hours'), color: Colors.blueGrey, icon: Icons.schedule_rounded),
+          Tag('${c.d('powerKw')} kW ${c.s('connector')}'),
+          Tag('₹${c.d('perKwh')}/kWh + ₹${c.d('bookingFee').round()} booking'),
+          Tag('★ ${c.d('rating')} (${c.i('reviewCount')})'),
+          Tag(c.s('hours'), icon: Icons.schedule_rounded),
         ]),
         const SizedBox(height: 10),
         Panel(child: Text(c.s('notes'))),
@@ -218,8 +218,8 @@ class _ListChargerScreenState extends State<ListChargerScreen> {
         const SectionHeader('Charger power'),
         Wrap(spacing: 8, children: [for (final p in [3.3, 7.4, 11.0, 22.0]) ChoiceChip(label: Text('$p kW'), selected: power == p, onSelected: (_) => setState(() => power = p))]),
         const SectionHeader('Pricing'),
-        Row(children: [const Text('Per kWh'), Expanded(child: Slider(value: rate, min: 5, max: 30, divisions: 25, onChanged: (x) => setState(() => rate = x))), Text('₹${rate.round()}', style: const TextStyle(fontWeight: FontWeight.w800))]),
-        Row(children: [const Text('Booking fee'), Expanded(child: Slider(value: fee, min: 0, max: 100, divisions: 20, onChanged: (x) => setState(() => fee = x))), Text('₹${fee.round()}', style: const TextStyle(fontWeight: FontWeight.w800))]),
+        Row(children: [const Text('Per kWh'), Expanded(child: Slider(value: rate, min: 5, max: 30, divisions: 25, onChanged: (x) => setState(() => rate = x))), Text('₹${rate.round()}', style: const TextStyle(fontWeight: FontWeight.w600))]),
+        Row(children: [const Text('Booking fee'), Expanded(child: Slider(value: fee, min: 0, max: 100, divisions: 20, onChanged: (x) => setState(() => fee = x))), Text('₹${fee.round()}', style: const TextStyle(fontWeight: FontWeight.w600))]),
         const SectionHeader('Available hours'),
         Row(children: [
           Expanded(child: DropdownButtonFormField<String>(value: from, decoration: const InputDecoration(labelText: 'From'), items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: '${h.toString().padLeft(2, '0')}:00', child: Text('${h.toString().padLeft(2, '0')}:00'))], onChanged: (v) => setState(() => from = v!))),

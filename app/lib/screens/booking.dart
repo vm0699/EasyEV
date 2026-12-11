@@ -79,7 +79,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             child: Row(children: [
               Icon(icon),
               const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w700)), Text(sub, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))])),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w500)), Text(sub, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))])),
               Radio<String>(value: id, groupValue: method, onChanged: (v) => setState(() => method = v!)),
             ]),
           ),
@@ -252,7 +252,7 @@ class _BookingCreateScreenState extends State<BookingCreateScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(modify ? 'Modify booking' : 'Reserve a charger')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(station!.s('name'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        Text(station!.s('name'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
         Text(station!.s('address'), style: TextStyle(color: Theme.of(context).hintColor)),
         const SectionHeader('Charger'),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -272,7 +272,7 @@ class _BookingCreateScreenState extends State<BookingCreateScreen> {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                  label: Column(mainAxisSize: MainAxisSize.min, children: [Text(DateFormat('EEE').format(d)), Text(DateFormat('d MMM').format(d), style: const TextStyle(fontWeight: FontWeight.w800))]),
+                  label: Column(mainAxisSize: MainAxisSize.min, children: [Text(DateFormat('EEE').format(d)), Text(DateFormat('d MMM').format(d), style: const TextStyle(fontWeight: FontWeight.w600))]),
                   selected: DateUtils.isSameDay(d, day),
                   onSelected: (_) { setState(() => day = d); _slots(); },
                 ),
@@ -349,7 +349,7 @@ class _BookingsTabState extends State<BookingsTab> {
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
-                const Text('Bookings', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                const Text('Bookings', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 12),
                 SegmentedButton<int>(segments: [ButtonSegment(value: 0, label: Text('Upcoming (${upcoming.length})')), ButtonSegment(value: 1, label: Text('Past (${past.length})'))], selected: {seg}, onSelectionChanged: (s) => setState(() => seg = s.first)),
                 if (seg == 0 && queue.isNotEmpty) ...[
@@ -378,7 +378,7 @@ class _BookingsTabState extends State<BookingsTab> {
                         const IconCircle(Icons.home_rounded, kBrand),
                         const SizedBox(width: 12),
                         Expanded(child: Text('${b.s('chargerName')}\n${fmtDate(b.s('startAt'))} · ${mins(b.i('durationMin'))}', style: const TextStyle(fontWeight: FontWeight.w600))),
-                        Text(inr(b.d('total')), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(inr(b.d('total')), style: const TextStyle(fontWeight: FontWeight.w600)),
                       ])),
                     ),
                 ],
@@ -396,16 +396,16 @@ class _BookingsTabState extends State<BookingsTab> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withValues(alpha: .1), borderRadius: BorderRadius.circular(14)),
             child: Column(children: [
-              Text(DateFormat('d').format(parseDt(b.s('startAt'))!), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              Text(DateFormat('d').format(parseDt(b.s('startAt'))!), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
               Text(DateFormat('MMM').format(parseDt(b.s('startAt'))!), style: const TextStyle(fontSize: 12)),
             ]),
           ),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(b.s('stationName'), style: const TextStyle(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(b.s('stationName'), style: const TextStyle(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
             Text('${fmtTime(b.s('startAt'))} · ${mins(b.i('durationMin'))} · ${b.m('charger').s('label')} ${b.s('connector')}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
             const SizedBox(height: 6),
-            Row(children: [StatusTag(b.s('status')), const SizedBox(width: 6), Tag(b.s('code'), color: Colors.blueGrey)]),
+            Row(children: [StatusTag(b.s('status')), const SizedBox(width: 6), Tag(b.s('code'))]),
           ])),
           const Icon(Icons.chevron_right_rounded),
         ]),
@@ -428,13 +428,13 @@ class BookingDetailScreen extends StatelessWidget {
           return ListView(padding: const EdgeInsets.all(16), children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
+              decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(20), border: Border.all(color: kHeroLine)),
               child: Column(children: [
                 const Text('Show this code at the charger', style: TextStyle(color: Colors.white70)),
                 const SizedBox(height: 6),
-                SelectableText(b.s('code'), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 3)),
+                SelectableText(b.s('code'), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: 3)),
                 const SizedBox(height: 10),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)), child: Text(titleCase(b.s('status')), style: TextStyle(color: statusColor(b.s('status')), fontWeight: FontWeight.w800))),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)), child: Text(titleCase(b.s('status')), style: TextStyle(color: statusColor(b.s('status')), fontWeight: FontWeight.w600))),
               ]),
             ),
             const SizedBox(height: 14),

@@ -43,7 +43,7 @@ class Logo extends StatelessWidget {
         Text.rich(TextSpan(children: [
           TextSpan(text: 'Easy', style: TextStyle(color: light ? Colors.white : Theme.of(context).colorScheme.onSurface)),
           TextSpan(text: 'EV', style: TextStyle(color: light || Theme.of(context).brightness == Brightness.dark ? kLime : kBrandDark)),
-        ]), style: TextStyle(fontSize: size * .95, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+        ]), style: TextStyle(fontSize: size * .95, fontWeight: FontWeight.w600, letterSpacing: -.5)),
       ]);
 }
 
@@ -171,7 +171,7 @@ class _IntroScreenState extends State<IntroScreen> {
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Container(width: 170, height: 170, decoration: BoxDecoration(color: p.$4.withValues(alpha: .12), shape: BoxShape.circle), child: Icon(p.$1, size: 86, color: p.$4)),
                         const SizedBox(height: 40),
-                        Text(p.$2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                        Text(p.$2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 14),
                         Text(p.$3, textAlign: TextAlign.center, style: TextStyle(fontSize: 15.5, color: Theme.of(context).hintColor, height: 1.4)),
                       ]),
@@ -222,7 +222,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 20),
             const Align(alignment: Alignment.centerLeft, child: Logo(size: 34)),
             const SizedBox(height: 36),
-            const Text('Welcome 👋', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+            const Text('Welcome', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, letterSpacing: -1)),
             const SizedBox(height: 6),
             Text('Sign in with your mobile number. We\'ll send you a one-time password.', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
             const SizedBox(height: 28),
@@ -231,7 +231,7 @@ class _LoginScreenState extends State<LoginScreen> {
               keyboardType: TextInputType.phone,
               maxLength: 10,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500, letterSpacing: 1.2),
               decoration: const InputDecoration(prefixText: '+91  ', labelText: 'Mobile number', counterText: '', prefixIcon: Icon(Icons.phone_iphone_rounded)),
             ),
             const SizedBox(height: 8),
@@ -314,7 +314,7 @@ class _OtpScreenState extends State<OtpScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(),
         body: ListView(padding: const EdgeInsets.all(24), children: [
-          const Text('Verify your number', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+          const Text('Verify your number', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Text('Enter the 6-digit code sent to +91 ${widget.phone}', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
           const SizedBox(height: 24),
@@ -336,7 +336,7 @@ class _OtpScreenState extends State<OtpScreen> {
             maxLength: 6,
             textAlign: TextAlign.center,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: 14),
+            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, letterSpacing: 14),
             decoration: const InputDecoration(counterText: '', hintText: '••••••'),
           ),
           const SizedBox(height: 18),
@@ -375,7 +375,7 @@ class _SocialLoginSheetState extends State<SocialLoginSheet> {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 24),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(widget.provider == 'google' ? 'Sign in with Google' : 'Sign in with email', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(widget.provider == 'google' ? 'Sign in with Google' : 'Sign in with email', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Text(widget.provider == 'google' ? 'Phase 1 simulates the Google account picker. Real Google Sign-In is connected in Phase 2.' : 'Use your email to create or open your account.', style: TextStyle(color: Theme.of(context).hintColor)),
           const SizedBox(height: 16),
@@ -419,7 +419,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(24), children: [
             const SizedBox(height: 30),
-            const Text('Tell us about you', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+            const Text('Tell us about you', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             Text('Used on invoices and when you ask the Rescue Circle for help.', style: TextStyle(color: Theme.of(context).hintColor)),
             const SizedBox(height: 26),

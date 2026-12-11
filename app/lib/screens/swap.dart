@@ -43,7 +43,7 @@ class SwapScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('How C2C battery swap works', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              const Text('How C2C battery swap works', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               for (final t in [
                 '1. Pick your removable pack model. Only identical models can be swapped.',
@@ -100,7 +100,7 @@ class _FindPacksState extends State<_FindPacks> {
       Panel(
         color: kSwap.withValues(alpha: .08),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Your battery pack', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text('Your battery pack', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             value: model,
@@ -155,10 +155,10 @@ class _FindPacksState extends State<_FindPacks> {
                       ScoreRing(value: p.d('chargePct') / 100, center: '${p.i('chargePct')}%', size: 52, color: kSwap),
                       const SizedBox(width: 12),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(p.s('ownerName'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(p.s('ownerName'), style: const TextStyle(fontWeight: FontWeight.w600)),
                         Text('${p.s('area')} · ${km(p.d('distanceKm'))} · ★ ${p.d('rating')} · ${p.i('swaps')} swaps', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                         const SizedBox(height: 4),
-                        Wrap(spacing: 6, children: [Tag('Health ${p.i('sohPct')}% (declared)', color: kInfo), Tag(inr(p.d('fee')), color: kPurple)]),
+                        Wrap(spacing: 6, children: [Tag('Health ${p.i('sohPct')}% (declared)'), Tag(inr(p.d('fee')))]),
                       ])),
                       const Icon(Icons.chevron_right_rounded),
                     ]),
@@ -189,7 +189,7 @@ class _SwapRequestScreenState extends State<SwapRequestScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Request a swap')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(p.s('modelName'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        Text(p.s('modelName'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
         Text('${p.s('ownerName')} · ${p.s('area')}', style: TextStyle(color: Theme.of(context).hintColor)),
         const SizedBox(height: 14),
         Row(children: [
@@ -212,7 +212,7 @@ class _SwapRequestScreenState extends State<SwapRequestScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: BusyButton('Request swap', icon: Icons.swap_horiz_rounded, color: kSwap, onPressed: () async {
+          child: BusyButton('Request swap', icon: Icons.swap_horiz_rounded, onPressed: () async {
             final r = await app.api.post('/swap/requests', {'packId': p.s('id'), 'model': p.s('model'), 'myPackPct': myPct.round()});
             if (!mounted) return;
             replace(context, SwapTrackScreen(requestId: r.m('request').s('id')));
@@ -304,14 +304,14 @@ class _SwapTrackScreenState extends State<SwapTrackScreen> {
             Column(children: [
               CircleAvatar(radius: 14, backgroundColor: idx >= 0 && i <= idx ? kSwap : Colors.grey.shade300, child: Icon(i < idx || st == 'completed' ? Icons.check : Icons.circle, size: 14, color: Colors.white)),
               const SizedBox(height: 4),
-              Text(const ['Requested', 'Accepted', 'Swapped', 'Returned'][i], style: TextStyle(fontSize: 10.5, fontWeight: i == idx ? FontWeight.w800 : FontWeight.w500)),
+              Text(const ['Requested', 'Accepted', 'Swapped', 'Returned'][i], style: TextStyle(fontSize: 10.5, fontWeight: i == idx ? FontWeight.w600 : FontWeight.w500)),
             ]),
             if (i < steps.length - 1) Expanded(child: Container(height: 3, margin: const EdgeInsets.only(bottom: 16), color: idx >= 0 && i < idx ? kSwap : Colors.grey.shade300)),
           ],
         ]),
         const SizedBox(height: 16),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(q.s('modelName'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+          Text(q.s('modelName'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17)),
           const SizedBox(height: 4),
           Text(owner ? 'Requested by ${q.s('requesterName')} · their pack at ${q.i('myPackPct')}%' : '${p.s('ownerName')} · ${p.s('area')} · pack at ${p.i('chargePct')}%', style: TextStyle(color: Theme.of(context).hintColor)),
           const Divider(height: 22),
@@ -319,20 +319,20 @@ class _SwapTrackScreenState extends State<SwapTrackScreen> {
           if (q.has('returnBy')) KV('Swap back by', fmtFull(q.s('returnBy')), bold: true),
         ])),
         const SizedBox(height: 12),
-        if (st == 'requested' && !owner) const Row(children: [SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)), SizedBox(width: 12), Expanded(child: Text('Waiting for the owner to accept…', style: TextStyle(fontWeight: FontWeight.w700)))]),
+        if (st == 'requested' && !owner) const Row(children: [SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)), SizedBox(width: 12), Expanded(child: Text('Waiting for the owner to accept…', style: TextStyle(fontWeight: FontWeight.w500)))]),
         if (st == 'requested' && owner)
           Row(children: [
             Expanded(child: BusyButton('Decline', outlined: true, onPressed: () async { await app.api.post('/swap/requests/${widget.requestId}/decline'); _poll(); })),
             const SizedBox(width: 8),
-            Expanded(child: BusyButton('Accept', color: kSwap, onPressed: () async { await app.api.post('/swap/requests/${widget.requestId}/accept'); _poll(); })),
+            Expanded(child: BusyButton('Accept', onPressed: () async { await app.api.post('/swap/requests/${widget.requestId}/accept'); _poll(); })),
           ]),
         if (st == 'accepted' || st == 'swapped')
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
+            decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(20), border: Border.all(color: kHeroLine)),
             child: Column(children: [
               const Text('Swap code', style: TextStyle(color: Colors.white70)),
-              Text(q.s('code'), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 8)),
+              Text(q.s('code'), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w600, letterSpacing: 8)),
               Text(owner ? 'Ask the rider for this code before handing over your pack' : 'Show this code to ${p.s('ownerName')} at the pickup point', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
             ]),
           ),
@@ -340,10 +340,10 @@ class _SwapTrackScreenState extends State<SwapTrackScreen> {
         if (st == 'accepted' && !owner) ...[
           OutlinedButton.icon(onPressed: () => openNavigation(p.d('lat'), p.d('lng')), icon: const Icon(Icons.navigation_rounded), label: const Text('Directions')),
           const SizedBox(height: 8),
-          BusyButton('Packs exchanged · pay ${inr(q.d('fee'))}', icon: Icons.swap_horiz_rounded, color: kSwap, onPressed: () => _swapped(q)),
+          BusyButton('Packs exchanged · pay ${inr(q.d('fee'))}', icon: Icons.swap_horiz_rounded, onPressed: () => _swapped(q)),
         ],
-        if (st == 'swapped' && !owner) BusyButton('I swapped back', icon: Icons.task_alt_rounded, color: kSwap, onPressed: _return),
-        if (st == 'completed') Panel(color: kSwap.withValues(alpha: .1), child: Text('Completed. Both riders have their own packs back${q.has('rating') ? ' · you rated ${q.i('rating')}★' : ''}.', style: const TextStyle(fontWeight: FontWeight.w700))),
+        if (st == 'swapped' && !owner) BusyButton('I swapped back', icon: Icons.task_alt_rounded, onPressed: _return),
+        if (st == 'completed') Panel(color: kSwap.withValues(alpha: .1), child: Text('Completed. Both riders have their own packs back${q.has('rating') ? ' · you rated ${q.i('rating')}★' : ''}.', style: const TextStyle(fontWeight: FontWeight.w500))),
         if (st == 'declined' || st == 'cancelled') Panel(child: Text('This swap was ${st == 'declined' ? 'declined by the owner' : 'cancelled'}.')),
         if (q.has('invoiceId') && !owner) TextButton.icon(onPressed: () => push(context, InvoiceDetailScreen(invoiceId: q.s('invoiceId'))), icon: const Icon(Icons.receipt_long_rounded), label: const Text('View invoice')),
         if ((st == 'requested' || st == 'accepted') && !owner) ...[
@@ -373,11 +373,11 @@ class _MySwaps extends StatelessWidget {
         Panel(
           color: kSwap.withValues(alpha: .08),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Have a spare charged pack?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            const Text('Have a spare charged pack?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             const Text('List it and earn a swap fee when a nearby rider runs low.'),
             const SizedBox(height: 10),
-            FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: kSwap, foregroundColor: Colors.white), onPressed: () => push(context, const ListPackScreen()).then((_) => reload()), icon: const Icon(Icons.add_rounded), label: const Text('List a spare pack')),
+            FilledButton.icon(onPressed: () => push(context, const ListPackScreen()).then((_) => reload()), icon: const Icon(Icons.add_rounded), label: const Text('List a spare pack')),
           ]),
         ),
         const SectionHeader('My swaps'),
@@ -409,7 +409,7 @@ class _MySwaps extends StatelessWidget {
             const IconCircle(Icons.swap_horiz_rounded, kSwap),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(incoming ? q.s('requesterName') : q.m('pack').s('ownerName'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(incoming ? q.s('requesterName') : q.m('pack').s('ownerName'), style: const TextStyle(fontWeight: FontWeight.w600)),
               Text('${q.s('modelName')} · ${fmtDate(q.s('createdAt'))}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
             ])),
             StatusTag(q.s('status')),
@@ -455,7 +455,7 @@ class _ListPackScreenState extends State<ListPackScreen> {
         const SizedBox(height: 10),
         SocSlider(label: 'Charge now', value: charge, min: 50, max: 100, onChanged: (x) => setState(() => charge = x)),
         SocSlider(label: 'Battery health (as shown on your scooter app)', value: soh, min: 60, max: 100, onChanged: (x) => setState(() => soh = x)),
-        Row(children: [const Text('Swap fee'), Expanded(child: Slider(value: fee, min: 20, max: 200, divisions: 18, onChanged: (x) => setState(() => fee = x))), Text(inr(fee), style: const TextStyle(fontWeight: FontWeight.w800))]),
+        Row(children: [const Text('Swap fee'), Expanded(child: Slider(value: fee, min: 20, max: 200, divisions: 18, onChanged: (x) => setState(() => fee = x))), Text(inr(fee), style: const TextStyle(fontWeight: FontWeight.w600))]),
         TextField(controller: area, decoration: const InputDecoration(labelText: 'Pickup area (e.g. Guindy bus stop)')),
         const SizedBox(height: 10),
         TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes (timings, landmark)')),
@@ -464,7 +464,7 @@ class _ListPackScreenState extends State<ListPackScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: BusyButton('List my pack', icon: Icons.check_rounded, color: kSwap, onPressed: () async {
+          child: BusyButton('List my pack', icon: Icons.check_rounded, onPressed: () async {
             if (model == null) throw ApiException('Choose the pack model');
             await app.api.post('/swap/packs', {...app.loc, 'model': model, 'chargePct': charge.round(), 'sohPct': soh.round(), 'fee': fee.round(), 'area': area.text.trim(), 'notes': notes.text.trim()});
             if (!mounted) return;

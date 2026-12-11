@@ -27,50 +27,78 @@ class ProfileTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final u = app.user ?? {};
-    Widget item(IconData i, String t, VoidCallback f, {String? sub, Widget? trailing, Color? color}) => ListTile(
-          leading: Icon(i, color: color),
-          title: Text(t, style: TextStyle(color: color)),
-          subtitle: sub == null ? null : Text(sub),
-          trailing: trailing ?? const Icon(Icons.chevron_right_rounded),
-          onTap: f,
-        );
+    final hint = Theme.of(context).hintColor;
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: app.loadMe,
-        child: ListView(padding: const EdgeInsets.only(bottom: 30), children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 30), children: [
+          Row(children: [
+            Container(
+              width: 56,
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: accentOf(context).withValues(alpha: .5))),
+              child: Text(u.s('name').isEmpty ? '?' : u.s('name')[0].toUpperCase(), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: accentOf(context))),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(u.s('name', 'EV driver'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.6)),
+                const SizedBox(height: 2),
+                Text('+91 ${u.s('phone')}', style: mono(size: 12.5, color: hint)),
+                if (app.familyName != null) Text(app.familyName!, style: TextStyle(color: hint, fontSize: 12.5)),
+              ]),
+            ),
+            CircleIconButton(Icons.edit_outlined, size: 40, onTap: () => push(context, const EditProfileScreen())),
+          ]),
+          const SizedBox(height: 18),
+          Panel(
+            onTap: () => push(context, const WalletScreen()).then((_) => app.refreshQuiet()),
             child: Row(children: [
-              CircleAvatar(radius: 32, backgroundColor: kBrand.withValues(alpha: .15), child: Text(u.s('name').isEmpty ? '?' : u.s('name')[0].toUpperCase(), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: kBrand))),
-              const SizedBox(width: 14),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(u.s('name', 'EV driver'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-                Text('+91 ${u.s('phone')}${u.s('email').isEmpty ? '' : ' · ${u.s('email')}'}', style: TextStyle(color: Theme.of(context).hintColor)),
-                if (app.familyName != null) Text(app.familyName!, style: const TextStyle(color: kPurple, fontWeight: FontWeight.w600)),
-              ])),
-              IconButton(onPressed: () => push(context, const EditProfileScreen()), icon: const Icon(Icons.edit_rounded)),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('WALLET BALANCE', style: eyebrow(context)),
+                  const SizedBox(height: 6),
+                  Text(inr(u.d('wallet'), paise: true), style: mono(size: 26, weight: FontWeight.w500, letterSpacing: -0.8)),
+                ]),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 18)),
+                onPressed: () => push(context, const TopUpScreen()).then((_) => app.refreshQuiet()),
+                child: const Text('Add money'),
+              ),
             ]),
           ),
-          const Divider(),
-          item(Icons.notifications_rounded, 'Notifications', () => push(context, const NotificationsScreen()).then((_) => app.refreshQuiet()), trailing: app.unread > 0 ? Badge(label: Text('${app.unread}')) : null),
-          item(Icons.directions_car_rounded, 'My EVs', () => push(context, const GarageScreen()), sub: app.activeVehicle == null ? 'Add your EV' : '${app.activeVehicle!.s('make')} ${app.activeVehicle!.s('model')} · ${app.vehicles.length} vehicle(s)'),
-          item(Icons.insights_rounded, 'Spending', () => push(context, const SpendingScreen()), sub: 'Charging history and budget'),
-          item(Icons.receipt_long_rounded, 'Invoices', () => push(context, const InvoicesScreen())),
-          item(Icons.family_restroom_rounded, 'Family account', () => push(context, const FamilyScreen())),
-          item(Icons.home_work_rounded, 'Community charging', () => push(context, const CommunityScreen())),
-          item(Icons.swap_horiz_rounded, 'C2C Battery Swap', () => push(context, const SwapScreen()), sub: 'Swap packs with nearby riders, or list your spare'),
-          item(Icons.volunteer_activism_rounded, 'Rescue Circle helper mode', () => push(context, const RescueScreen(tab: 1)), sub: u.m('helper').b('enabled') ? 'You are an active helper' : 'Help stranded EV drivers and earn'),
-          item(Icons.report_rounded, 'My fault reports', () => push(context, const MyFaultsScreen())),
-          item(Icons.contact_emergency_rounded, 'Emergency contacts', () => push(context, const EmergencyContactsScreen()), sub: '${u.l('emergencyContacts').length} saved'),
-          const Divider(),
-          item(Icons.settings_rounded, 'Settings', () => push(context, const SettingsScreen())),
-          item(Icons.rocket_launch_rounded, 'Coming in Phase 2', () => push(context, const RoadmapScreen())),
-          item(Icons.help_outline_rounded, 'Help & test data', () => push(context, const HelpScreen())),
-          item(Icons.logout_rounded, 'Log out', () async {
-            if (await confirm(context, 'Log out?', 'You can sign in again with your phone number.', ok: 'Log out')) app.logout();
-          }, color: kDanger, trailing: const SizedBox()),
-          const SizedBox(height: 10),
-          Center(child: Text('${AppConfig.appName} ${AppConfig.version}', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12))),
+          const SectionHeader('Your account'),
+          RowGroup([
+            MenuRow(Icons.notifications_none_rounded, 'Notifications', onTap: () => push(context, const NotificationsScreen()).then((_) => app.refreshQuiet()), trailing: app.unread > 0 ? Badge(label: Text('${app.unread}')) : null),
+            MenuRow(Icons.directions_car_outlined, 'My EVs', subtitle: app.activeVehicle == null ? 'Add your EV' : '${app.activeVehicle!.s('make')} ${app.activeVehicle!.s('model')} · ${app.vehicles.length} vehicle(s)', onTap: () => push(context, const GarageScreen())),
+            MenuRow(Icons.account_balance_wallet_outlined, 'Wallet and payments', onTap: () => push(context, const WalletScreen()).then((_) => app.refreshQuiet())),
+            MenuRow(Icons.receipt_long_outlined, 'Invoices', onTap: () => push(context, const InvoicesScreen())),
+            MenuRow(Icons.family_restroom_rounded, 'Family account', onTap: () => push(context, const FamilyScreen())),
+          ]),
+          const SectionHeader('Help others'),
+          RowGroup([
+            MenuRow(Icons.volunteer_activism_outlined, 'Rescue Circle helper', subtitle: u.m('helper').b('enabled') ? 'You are an active helper' : 'Help stranded EV drivers and earn', onTap: () => push(context, const RescueScreen(tab: 1))),
+            MenuRow(Icons.report_outlined, 'My fault reports', onTap: () => push(context, const MyFaultsScreen())),
+            MenuRow(Icons.contact_emergency_outlined, 'Emergency contacts', subtitle: '${u.l('emergencyContacts').length} saved', onTap: () => push(context, const EmergencyContactsScreen())),
+          ]),
+          const SectionHeader('App'),
+          RowGroup([
+            MenuRow(Icons.settings_outlined, 'Settings', subtitle: 'Theme, charging networks, maps, server', onTap: () => push(context, const SettingsScreen())),
+            MenuRow(Icons.rocket_launch_outlined, 'Coming in Phase 2', onTap: () => push(context, const RoadmapScreen())),
+            MenuRow(Icons.help_outline_rounded, 'Help and test data', onTap: () => push(context, const HelpScreen())),
+          ]),
+          const SizedBox(height: 16),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(foregroundColor: kDanger, side: BorderSide(color: kDanger.withValues(alpha: .4))),
+            onPressed: () async {
+              if (await confirm(context, 'Log out?', 'You can sign in again with your phone number.', ok: 'Log out')) app.logout();
+            },
+            child: const Text('Log out'),
+          ),
+          const SizedBox(height: 14),
+          Center(child: Text('${AppConfig.appName} ${AppConfig.version}', style: mono(size: 11.5, color: hint))),
         ]),
       ),
     );
@@ -244,7 +272,7 @@ class NotificationsScreen extends StatelessWidget {
                 return ListTile(
                   tileColor: n.b('read') ? null : kBrand.withValues(alpha: .06),
                   leading: IconCircle(icon(n.s('type')), n.s('type') == 'sos' || n.s('type') == 'rescue' ? kDanger : kBrand),
-                  title: Text(n.s('title'), style: TextStyle(fontWeight: n.b('read') ? FontWeight.w500 : FontWeight.w800)),
+                  title: Text(n.s('title'), style: TextStyle(fontWeight: n.b('read') ? FontWeight.w500 : FontWeight.w600)),
                   subtitle: Text('${n.s('body')}\n${ago(n.s('createdAt'))}'),
                   isThreeLine: true,
                   onTap: () async {
@@ -285,7 +313,7 @@ class MyFaultsScreen extends StatelessWidget {
                     const IconCircle(Icons.report_rounded, kWarn),
                     const SizedBox(width: 10),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(titleCase(f.s('category')), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(titleCase(f.s('category')), style: const TextStyle(fontWeight: FontWeight.w600)),
                       Text('${f.s('stationName')}${f.s('note').isEmpty ? '' : ' · ${f.s('note')}'}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
                       Text(fmtDate(f.s('createdAt')), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                     ])),
@@ -385,7 +413,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(width: 8),
           FilledButton.tonal(onPressed: () => _setServer(custom.text.trim().replaceAll(RegExp(r'/+$'), '')), child: const Text('Use')),
         ]),
-        if (pingResult != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(pingResult!, style: TextStyle(fontWeight: FontWeight.w700, color: pingResult!.startsWith('Connected') ? kBrand : pingResult!.startsWith('Cannot') ? kDanger : null))),
+        if (pingResult != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(pingResult!, style: TextStyle(fontWeight: FontWeight.w500, color: pingResult!.startsWith('Connected') ? kBrand : pingResult!.startsWith('Cannot') ? kDanger : null))),
         const SectionHeader('Integrations (Phase 1)'),
         if (config == null) Text('Connect to a server to see integration status.', style: TextStyle(color: Theme.of(context).hintColor)),
         if (config != null) Panel(child: Column(children: [for (final e in config!.m('integrations').entries) KV(titleCase(e.key.replaceAllMapped(RegExp('([A-Z])'), (m) => ' ${m[1]}')), '${e.value}')])),
@@ -401,7 +429,7 @@ class HelpScreen extends StatelessWidget {
     Widget copy(String label, String value) => ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(label),
-          subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
           trailing: IconButton(icon: const Icon(Icons.copy_rounded), onPressed: () {
             Clipboard.setData(ClipboardData(text: value.replaceAll(' ', '')));
             snack(context, 'Copied');
@@ -477,11 +505,11 @@ class RoadmapScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Coming in Phase 2')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Panel(color: kPurple.withValues(alpha: .08), child: const Text('This Phase 1 build is a working prototype on sample data. It shows every screen and flow end to end. Phase 2 turns it into a production app for real users, money and chargers.', style: TextStyle(fontSize: 13))),
+          Panel(child: const Text('This Phase 1 build is a working prototype on sample data. It shows every screen and flow end to end. Phase 2 turns it into a production app for real users, money and chargers.', style: TextStyle(fontSize: 13))),
           for (final g in groups) ...[
             SectionHeader(g.$1),
             Panel(child: Column(children: [
-              for (final t in g.$3) Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(g.$2, size: 18, color: kPurple), const SizedBox(width: 10), Expanded(child: Text(t))])),
+              for (final t in g.$3) Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(g.$2, size: 18, color: accentOf(context)), const SizedBox(width: 10), Expanded(child: Text(t))])),
             ])),
           ],
         ]),
@@ -508,7 +536,7 @@ class ProvidersScreen extends StatelessWidget {
                 Container(width: 46, height: 46, decoration: BoxDecoration(color: hexColor(p.s('color')).withValues(alpha: .15), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.hub_rounded, color: hexColor(p.s('color')))),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p.s('name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(p.s('name'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                   Text(p.s('desc'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
                   Text('${p.i('stations')} stations · ${p.i('chargers')} chargers · DC ₹${p.d('avgDcRate')} · AC ₹${p.d('avgAcRate')}', style: const TextStyle(fontSize: 12)),
                 ])),

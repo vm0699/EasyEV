@@ -40,13 +40,13 @@ class FamilyScreen extends StatelessWidget {
             child: ListView(padding: const EdgeInsets.all(16), children: [
               Container(
                 padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
+                decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(20), border: Border.all(color: kHeroLine)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(f.s('name'), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                  Text(f.s('name'), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text('${members.length} members · ${f.i('vehicleCount')} EVs', style: const TextStyle(color: Colors.white70)),
                   const SizedBox(height: 12),
-                  Text(inr(f.d('totalMonth')), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
+                  Text(inr(f.d('totalMonth')), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w600)),
                   const Text('family charging spend this month', style: TextStyle(color: Colors.white70)),
                 ]),
               ),
@@ -57,9 +57,9 @@ class FamilyScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(children: [
-                      SizedBox(width: 90, child: Text(m.s('name').split(' ').first, style: const TextStyle(fontWeight: FontWeight.w700))),
+                      SizedBox(width: 90, child: Text(m.s('name').split(' ').first, style: const TextStyle(fontWeight: FontWeight.w500))),
                       Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: f.d('totalMonth') == 0 ? 0 : m.d('spentMonth') / f.d('totalMonth'), minHeight: 12, color: kPurple, backgroundColor: kPurple.withValues(alpha: .12)))),
-                      SizedBox(width: 70, child: Text(inr(m.d('spentMonth')), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700))),
+                      SizedBox(width: 70, child: Text(inr(m.d('spentMonth')), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w500))),
                     ]),
                   ),
               ])),
@@ -76,19 +76,19 @@ class FamilyScreen extends StatelessWidget {
     final app = context.read<AppState>();
     return Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        CircleAvatar(backgroundColor: kPurple.withValues(alpha: .15), child: Text(m.s('name').isEmpty ? '?' : m.s('name')[0], style: const TextStyle(color: kPurple, fontWeight: FontWeight.w800))),
+        CircleAvatar(backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, child: Text(m.s('name').isEmpty ? '?' : m.s('name')[0], style: const TextStyle(color: kPurple, fontWeight: FontWeight.w600))),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(m.s('name'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(m.s('name'), style: const TextStyle(fontWeight: FontWeight.w600)),
           Text('${m.s('phone')} · ${titleCase(m.s('role'))}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
         ])),
         StatusTag(m.s('status')),
       ]),
       const SizedBox(height: 8),
-      for (final v in m.l('vehicles')) Text('🚗 ${v.s('make')} ${v.s('model')} · ${v.s('regNo')} · ${v.i('soc')}%${v.b('verified') ? ' ✓' : ''}', style: const TextStyle(fontSize: 12.5)),
+      for (final v in m.l('vehicles')) Text('${v.s('make')} ${v.s('model')} · ${v.s('regNo')} · ${v.i('soc')}%${v.b('verified') ? ' ✓' : ''}', style: const TextStyle(fontSize: 12.5)),
       const SizedBox(height: 6),
       Row(children: [
-        Text('${inr(m.d('spentMonth'))} · ${m.d('energyMonth')} kWh', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text('${inr(m.d('spentMonth'))} · ${m.d('energyMonth')} kWh', style: const TextStyle(fontWeight: FontWeight.w500)),
         const Spacer(),
       ]),
       if (owner && m.s('role') != 'owner')
@@ -113,7 +113,7 @@ class FamilyScreen extends StatelessWidget {
       builder: (c) => Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(c).viewInsets.bottom + 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Invite a family member', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          const Text('Invite a family member', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
           const SizedBox(height: 10),

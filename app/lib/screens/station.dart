@@ -76,17 +76,17 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 110), children: [
-          Text(s.s('name'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+          Text(s.s('name'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text(s.s('address'), style: TextStyle(color: Theme.of(context).hintColor)),
           const SizedBox(height: 10),
           Wrap(spacing: 6, runSpacing: 6, children: [
-            Tag('★ ${s.d('rating')} (${s.i('reviewCount')})', color: kAccent),
-            if (s.has('distanceKm')) Tag(km(s.d('distanceKm')), color: kInfo, icon: Icons.near_me_rounded),
-            Tag(s.s('openHours'), color: Colors.blueGrey, icon: Icons.schedule_rounded),
+            Tag('★ ${s.d('rating')} (${s.i('reviewCount')})'),
+            if (s.has('distanceKm')) Tag(km(s.d('distanceKm')), icon: Icons.near_me_rounded),
+            Tag(s.s('openHours'), icon: Icons.schedule_rounded),
             ReliabilityBadge(rel),
-            if (s.b('covered')) const Tag('Covered parking', color: Colors.teal, icon: Icons.roofing_rounded),
-            if (s.mo('renewable') != null) Tag('${s.m('renewable').i('solarPct')}% ${s.m('renewable').s('source')}', color: const Color(0xFF059669), icon: Icons.solar_power_rounded),
+            if (s.b('covered')) const Tag('Covered parking', icon: Icons.roofing_rounded),
+            if (s.mo('renewable') != null) Tag('${s.m('renewable').i('solarPct')}% ${s.m('renewable').s('source')}', color: kLime, icon: Icons.solar_power_rounded),
           ]),
           const SizedBox(height: 14),
           Row(children: [
@@ -100,17 +100,17 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                IconCircle(Icons.hourglass_bottom_rounded, wait.i('minutes') == 0 ? const Color(0xFF16A34A) : kWarn),
+                IconCircle(Icons.hourglass_bottom_rounded, wait.i('minutes') == 0 ? kLime : kWarn),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(wait.s('label'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(wait.s('label'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                   Text('${s.i('queue')} in queue · avg session ${s.i('avgSessionMin')} min · predicted from live status', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                 ])),
               ]),
               const SizedBox(height: 12),
               if (myQ != null)
                 Row(children: [
-                  Expanded(child: Text(myQ.s('status') == 'ready' ? '✅ A charger is held for you!' : 'You are #${myQ.i('position')} · ~${myQ.i('estWaitMin')} min', style: const TextStyle(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text(myQ.s('status') == 'ready' ? 'A charger is held for you' : 'You are #${myQ.i('position')} · ~${myQ.i('estWaitMin')} min', style: const TextStyle(fontWeight: FontWeight.w500))),
                   TextButton(onPressed: () => guard(context, () async { await context.read<AppState>().api.delete('/queue/${myQ.s('id')}'); await _load(); }), child: const Text('Leave')),
                 ])
               else
@@ -186,7 +186,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               child: Panel(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [Text(r.s('name'), style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(width: 8), Text('★' * r.i('rating'), style: const TextStyle(color: kAccent)), const Spacer(), Text(ago(r.s('createdAt')), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))]),
+                  Row(children: [Text(r.s('name'), style: const TextStyle(fontWeight: FontWeight.w500)), const SizedBox(width: 8), Text('★' * r.i('rating'), style: const TextStyle(color: kAccent)), const Spacer(), Text(ago(r.s('createdAt')), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))]),
                   if (r.s('text').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(r.s('text'))),
                 ]),
               ),
@@ -217,7 +217,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           IconCircle(c.s('type') == 'DC' ? Icons.flash_on_rounded : Icons.power_rounded, statusColor(st)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${c.s('label')} · ${c.s('connector')} · ${c.d('powerKw')} kW ${c.s('type')}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text('${c.s('label')} · ${c.s('connector')} · ${c.d('powerKw')} kW ${c.s('type')}', style: const TextStyle(fontWeight: FontWeight.w500)),
             Text(ok ? (c.s('statusSource') == 'user' ? 'Reported faulty by a driver' : 'Fits your EV') : 'Not compatible with your EV', style: TextStyle(fontSize: 12, color: ok ? Theme.of(context).hintColor : kDanger)),
           ])),
           StatusTag(st),
@@ -239,10 +239,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withValues(alpha: .06), borderRadius: BorderRadius.circular(14)),
         child: Column(children: [
           Row(children: [
-            Text('${e.s('chargerType')} · ${e.d('powerKw')} kW', style: const TextStyle(fontWeight: FontWeight.w800)),
-            if (e.b('offPeak')) const Padding(padding: EdgeInsets.only(left: 6), child: Tag('Off-peak', color: kAccent)),
+            Text('${e.s('chargerType')} · ${e.d('powerKw')} kW', style: const TextStyle(fontWeight: FontWeight.w600)),
+            if (e.b('offPeak')) const Padding(padding: EdgeInsets.only(left: 6), child: Tag('Off-peak')),
             const Spacer(),
-            Text(inr(e.d('energyCost') * 1.18), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            Text(inr(e.d('energyCost') * 1.18), style: mono(size: 18, weight: FontWeight.w500)),
           ]),
           const SizedBox(height: 6),
           KV('Energy', '${e.d('energyKwh')} kWh × ₹${e.d('ratePerKwh')} + GST'),
@@ -263,7 +263,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(c).viewInsets.bottom + 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Rate ${s.s('name')}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text('Rate ${s.s('name')}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (var i = 1; i <= 5; i++) IconButton(onPressed: () => set(() => rating = i), icon: Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, color: kAccent, size: 36))]),
             TextField(controller: text, maxLines: 3, decoration: const InputDecoration(hintText: 'How was your charging experience?')),
             const SizedBox(height: 12),
@@ -315,7 +315,7 @@ class _ReportFaultScreenState extends State<ReportFaultScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Report a fault')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Text(widget.station.s('name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          Text(widget.station.s('name'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
           const SizedBox(height: 4),
           Text('Your report updates the station\'s reliability score live and alerts the operator.', style: TextStyle(color: Theme.of(context).hintColor)),
           const SectionHeader('Which charger?'),

@@ -90,7 +90,7 @@ class _HistoryViewState extends State<_HistoryView> {
             Panel(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Text(showEnergy ? 'Energy (kWh)' : 'Spend (₹)', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(showEnergy ? 'Energy (kWh)' : 'Spend (₹)', style: const TextStyle(fontWeight: FontWeight.w600)),
                   const Spacer(),
                   TextButton(onPressed: () => setState(() => showEnergy = !showEnergy), child: Text(showEnergy ? 'Show spend' : 'Show energy')),
                 ]),
@@ -109,10 +109,10 @@ class _HistoryViewState extends State<_HistoryView> {
                     IconCircle(s.s('chargerType') == 'DC' ? Icons.flash_on_rounded : Icons.power_rounded, s.s('chargerType') == 'DC' ? kInfo : kBrand),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s.s('stationName', 'Charger'), style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(s.s('stationName', 'Charger'), style: const TextStyle(fontWeight: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
                       Text('${fmtDate(s.s('endedAt'))} · ${s.d('energyKwh')} kWh · ${s.i('startSoc')}% → ${s.i('endSoc')}%', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                     ])),
-                    Text(inr(s.d('total')), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(inr(s.d('total')), style: const TextStyle(fontWeight: FontWeight.w600)),
                   ]),
                 ),
               ),
@@ -141,7 +141,7 @@ class _BudgetView extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Text(label, style: const TextStyle(fontWeight: FontWeight.w700)), const Spacer(), Text('${inr(spent)} / ${lim == 0 ? 'no limit' : inr(lim)}', style: TextStyle(fontWeight: FontWeight.w800, color: lim == 0 ? null : col))]),
+              Row(children: [Text(label, style: const TextStyle(fontWeight: FontWeight.w500)), const Spacer(), Text('${inr(spent)} / ${lim == 0 ? 'no limit' : inr(lim)}', style: TextStyle(fontWeight: FontWeight.w600, color: lim == 0 ? null : col))]),
               const SizedBox(height: 6),
               ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: lim == 0 ? 0 : (spent / lim).clamp(0, 1), minHeight: 8, color: col, backgroundColor: col.withValues(alpha: .14))),
             ]),
@@ -151,7 +151,7 @@ class _BudgetView extends StatelessWidget {
         return ListView(padding: const EdgeInsets.all(16), children: [
           if (!set)
             Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Set a charging budget', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text('Set a charging budget', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               Text('Enter how much you want to spend on charging each day, week or month. EasyEV alerts you before you cross it.', style: TextStyle(color: Theme.of(context).hintColor)),
               const SizedBox(height: 12),
@@ -188,7 +188,7 @@ class _BudgetView extends StatelessWidget {
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(c).viewInsets.bottom + 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Your charging budget', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const Text('Your charging budget', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text('Leave a box empty for no limit.', style: TextStyle(color: Theme.of(c).hintColor)),
             const SizedBox(height: 12),

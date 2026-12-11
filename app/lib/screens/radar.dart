@@ -132,7 +132,7 @@ class _TripDriveScreenState extends State<TripDriveScreen> {
           backgroundColor: a.s('level') == 'urgent' ? kDanger : kBrandDark,
           duration: const Duration(seconds: 4),
           persist: false,
-          content: Text('⚡ ${a.s('title')}\n${a.s('body')}'),
+          content: Text('${a.s('title')}\n${a.s('body')}'),
           action: SnackBarAction(label: 'Go', textColor: Colors.white, onPressed: () => push(context, StationDetailScreen(stationId: a.s('stationId')))),
         ));
       }
@@ -161,7 +161,7 @@ class _TripDriveScreenState extends State<TripDriveScreen> {
                     polylines: [Polyline(points: route, strokeWidth: 5, color: kInfo.withValues(alpha: .5))],
                     markers: [
                       for (final s in stations)
-                        Marker(point: LatLng(s.d('lat'), s.d('lng')), width: 40, height: 48, alignment: Alignment.topCenter, child: GestureDetector(onTap: () => push(context, StationDetailScreen(stationId: s.s('id'))), child: PinMarker(color: s.i('free') > 0 ? const Color(0xFF16A34A) : kWarn, label: km(s.d('distanceKm'))))),
+                        Marker(point: LatLng(s.d('lat'), s.d('lng')), width: 40, height: 48, alignment: Alignment.topCenter, child: GestureDetector(onTap: () => push(context, StationDetailScreen(stationId: s.s('id'))), child: PinMarker(color: s.i('free') > 0 ? kLime : kWarn, label: km(s.d('distanceKm'))))),
                       Marker(
                         point: pos!,
                         width: 44,
@@ -187,7 +187,7 @@ class _TripDriveScreenState extends State<TripDriveScreen> {
                             child: Row(children: [
                               Icon(urgent ? Icons.battery_alert_rounded : Icons.ev_station_rounded, color: Colors.white, size: 30),
                               const SizedBox(width: 10),
-                              Expanded(child: Text('${alert.s('title')}\n${alert.s('body')}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                              Expanded(child: Text('${alert.s('title')}\n${alert.s('body')}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500))),
                               IconButton(onPressed: () { final s = stations.firstWhere((x) => x.s('id') == alert.s('stationId'), orElse: () => {}); if (s.isNotEmpty) openNavigation(s.d('lat'), s.d('lng')); }, icon: const Icon(Icons.navigation_rounded, color: Colors.white)),
                             ]),
                           ),
@@ -203,7 +203,7 @@ class _TripDriveScreenState extends State<TripDriveScreen> {
                     ScoreRing(value: soc / 100, center: '${soc.round()}%', sub: '${radar?.i('rangeKm') ?? '—'} km', size: 70, color: soc <= 25 ? kDanger : kBrand),
                     const SizedBox(width: 14),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(driving ? 'Driving (demo along your route)' : step > 0 ? 'Paused' : 'Ready to drive', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(driving ? 'Driving (demo along your route)' : step > 0 ? 'Paused' : 'Ready to drive', style: const TextStyle(fontWeight: FontWeight.w600)),
                       Text('Chargers 6 km ahead in your direction of travel', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                       Slider(value: soc, min: 3, max: 100, onChanged: (x) => setState(() => soc = x), onChangeEnd: (_) => _scan()),
                     ])),
@@ -218,7 +218,7 @@ class _TripDriveScreenState extends State<TripDriveScreen> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       onTap: () => push(context, StationDetailScreen(stationId: s.s('id'))),
-                      leading: IconCircle(Icons.ev_station_rounded, s.i('free') > 0 ? const Color(0xFF16A34A) : kWarn),
+                      leading: IconCircle(Icons.ev_station_rounded, s.i('free') > 0 ? kLime : kWarn),
                       title: Text(s.s('name'), maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text('${km(s.d('distanceKm'))} ahead · ${s.i('free')} free · ${s.i('bestPowerKw')} kW · ₹${s.d('rate')}/kWh'),
                       trailing: s.b('renewable') ? const Icon(Icons.solar_power_rounded, color: kBrand) : null,

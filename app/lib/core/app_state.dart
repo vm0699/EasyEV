@@ -48,6 +48,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> loadMe() async {
     final r = await api.get('/me');
+    final fresh = r['token'] as String?;
+    if (fresh != null && api.token != null) await setToken(fresh);
     user = r.m('user');
     vehicles = r.l('vehicles');
     activeVehicle = r.mo('activeVehicle');

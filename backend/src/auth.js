@@ -73,7 +73,14 @@ function bearer(req) { const h = req.headers.authorization || ''; return h.start
 function requireUser(req, res, next) {
   const t = verify(bearer(req));
   if (!t || t.role !== 'user') return res.status(401).json({ error: 'Please sign in again' });
-  const user = DB.get().users.find((u) => u.id === t.sub);
+  let user = DB.get().users.find((u) => u.id === t.sub);
+  // The free cloud server wipes its data on restart. A valid sign-in must survive that,
+  // so the account is restored from the signed token instead of logging the driver out.
+  if (!user && t.phone) user = DB.get().users.find((u) => u.phone === t.phone);
+  if (!user && t.phone) {
+    user = { id: t.sub, phone: t.phone, name: t.name || null, email: null, role: 'user', status: 'active', authProvider: 'phone', phoneVerified: true, activeVehicleId: null, wallet: 500, prefs: { cost: 3, time: 3, reliability: 2, battery: 2, green: 1, dailyTargetSoc: 80 }, budget: { daily: 300, weekly: 1200, monthly: 4000, alertPct: 80 }, linkedProviders: ['zapgrid'], helper: { enabled: false, capabilities: [] }, emergencyContacts: [], location: { lat: 13.0067, lng: 80.2206 }, restored: true, createdAt: new Date().toISOString() };
+    DB.get().users.push(user); DB.save();
+  }
   if (!user) return res.status(401).json({ error: 'Account not found' });
   if (user.status === 'blocked') return res.status(403).json({ error: 'Your account is blocked. Contact support.' });
   req.user = user; next();

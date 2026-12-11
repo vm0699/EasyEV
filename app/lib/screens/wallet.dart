@@ -12,6 +12,13 @@ import '../widgets/ui.dart';
 import 'booking.dart';
 import 'history.dart';
 
+/// Wallet opened from Account.
+class WalletScreen extends StatelessWidget {
+  const WalletScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(), body: const WalletTab());
+}
+
 class WalletTab extends StatelessWidget {
   const WalletTab({super.key});
 
@@ -28,15 +35,15 @@ class WalletTab extends StatelessWidget {
             await app.refreshQuiet();
           },
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
-            const Text('Wallet & payments', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+            const Text('Wallet', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, letterSpacing: -1)),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(24)),
+              decoration: BoxDecoration(color: kHero, borderRadius: BorderRadius.circular(20), border: Border.all(color: kHeroLine)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('EasyEV wallet', style: TextStyle(color: Colors.white70)),
                 const SizedBox(height: 6),
-                Text(inr(w.d('balance'), paise: true), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900)),
+                Text(inr(w.d('balance'), paise: true), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 const Text('One wallet for every charging network', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
                 const SizedBox(height: 14),
@@ -63,7 +70,7 @@ class WalletTab extends StatelessWidget {
                 leading: IconCircle(t.s('type') == 'credit' ? Icons.south_west_rounded : Icons.north_east_rounded, t.s('type') == 'credit' ? kBrand : kDanger),
                 title: Text(t.s('note'), maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text(fmtDate(t.s('createdAt'))),
-                trailing: Text('${t.s('type') == 'credit' ? '+' : '−'}${inr(t.d('amount'), paise: true)}', style: TextStyle(fontWeight: FontWeight.w800, color: t.s('type') == 'credit' ? kBrand : null)),
+                trailing: Text('${t.s('type') == 'credit' ? '+' : '−'}${inr(t.d('amount'), paise: true)}', style: TextStyle(fontWeight: FontWeight.w600, color: t.s('type') == 'credit' ? kBrand : null)),
               ),
             const SectionHeader('Recent payments (all methods)'),
             for (final p in w.l('payments').take(10))
@@ -72,7 +79,7 @@ class WalletTab extends StatelessWidget {
                 leading: IconCircle(_methodIcon(p.s('method')), kInfo),
                 title: Text('${titleCase(p.s('purpose'))} · ${p.s('method').toUpperCase()}'),
                 subtitle: Text('${fmtDate(p.s('createdAt'))} · ${p.s('gatewayRef')}'),
-                trailing: Text(inr(p.d('amount'), paise: true), style: const TextStyle(fontWeight: FontWeight.w700)),
+                trailing: Text(inr(p.d('amount'), paise: true), style: const TextStyle(fontWeight: FontWeight.w500)),
               ),
           ]),
         ),
@@ -102,7 +109,7 @@ class _TopUpScreenState extends State<TopUpScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Add money')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          TextField(controller: amount, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900), decoration: const InputDecoration(prefixText: '₹ ', labelText: 'Amount')),
+          TextField(controller: amount, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600), decoration: const InputDecoration(prefixText: '₹ ', labelText: 'Amount')),
           const SizedBox(height: 12),
           Wrap(spacing: 8, children: [for (final a in [200, 500, 1000, 2000, 5000]) ActionChip(label: Text('₹$a'), onPressed: () => setState(() => amount.text = '$a'))]),
           const SizedBox(height: 10),
@@ -150,11 +157,11 @@ class InvoicesScreen extends StatelessWidget {
                   IconCircle(inv.s('kind') == 'rescue' ? Icons.health_and_safety_rounded : inv.s('kind') == 'community' ? Icons.home_rounded : inv.s('kind') == 'reservation' ? Icons.event_rounded : Icons.bolt_rounded, kPurple),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(inv.s('number'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(inv.s('number'), style: const TextStyle(fontWeight: FontWeight.w600)),
                     Text('${titleCase(inv.s('kind'))} · ${inv.s('stationName')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
                     Text(fmtDate(inv.s('createdAt')), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                   ])),
-                  Text(inr(inv.d('total'), paise: true), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(inr(inv.d('total'), paise: true), style: const TextStyle(fontWeight: FontWeight.w600)),
                 ]),
               );
             },
@@ -193,21 +200,21 @@ class InvoiceDetailScreen extends StatelessWidget {
             Panel(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Expanded(child: Text('TAX INVOICE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: 1))),
-                  Tag(inv.s('method').toUpperCase(), color: kInfo),
+                  const Expanded(child: Text('TAX INVOICE', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18, letterSpacing: 1))),
+                  Tag(inv.s('method').toUpperCase()),
                 ]),
                 const SizedBox(height: 4),
-                Text(inv.s('number'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(inv.s('number'), style: const TextStyle(fontWeight: FontWeight.w500)),
                 Text(fmtFull(inv.s('createdAt')), style: TextStyle(color: Theme.of(context).hintColor)),
                 const Divider(height: 26),
-                Text(seller.s('name'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(seller.s('name'), style: const TextStyle(fontWeight: FontWeight.w500)),
                 Text('${seller.s('address')}\nGSTIN ${seller.s('gstin')} · SAC ${seller.s('sac')}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
                 const SizedBox(height: 12),
-                const Text('Billed to', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Text('Billed to', style: TextStyle(fontWeight: FontWeight.w500)),
                 Text('${buyer.s('name')}\n${buyer.s('phone')}${buyer.s('email').isEmpty ? '' : ' · ${buyer.s('email')}'}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
                 if (inv.s('stationName').isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  const Text('Service location', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const Text('Service location', style: TextStyle(fontWeight: FontWeight.w500)),
                   Text('${inv.s('stationName')}\n${inv.s('stationAddress')}${inv.s('provider').isEmpty ? '' : ' · ${inv.s('provider')} network'}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
                 ],
                 const Divider(height: 26),
