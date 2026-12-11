@@ -25,12 +25,17 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    shellTab.value = 0;
+    final saved = context.read<AppState>().prefs.getInt('lastTab') ?? 0;
+    shellTab.value = saved.clamp(0, 4);
+    shellTab.addListener(_saveTab);
     poll = Timer.periodic(const Duration(seconds: 25), (_) => context.read<AppState>().refreshQuiet());
   }
 
+  void _saveTab() => context.read<AppState>().prefs.setInt('lastTab', shellTab.value);
+
   @override
   void dispose() {
+    shellTab.removeListener(_saveTab);
     poll?.cancel();
     super.dispose();
   }

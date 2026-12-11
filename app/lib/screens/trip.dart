@@ -26,7 +26,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
   List<J> places = [];
   String from = 'Current location';
   String? to;
-  double startSoc = 80, reserve = 12, maxCharge = 80;
+  double startSoc = 80, maxCharge = 80;
   bool weatherAware = false;
   J? plan;
   bool loading = false;
@@ -54,7 +54,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
         'from': from == 'Current location' ? {'lat': app.location.latitude, 'lng': app.location.longitude, 'name': 'Current location'} : from,
         'to': to,
         'startSoc': startSoc.round(),
-        'reservePct': reserve.round(),
+        'limitPct': app.lowLimit,
         'targetPct': maxCharge.round(),
         'weatherAware': weatherAware,
       });
@@ -76,7 +76,13 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
           DropdownButtonFormField<String>(value: to, decoration: const InputDecoration(labelText: 'To', prefixIcon: Icon(Icons.flag_rounded)), items: [for (final n in names) DropdownMenuItem(value: n, child: Text(n))], onChanged: (v) => setState(() => to = v)),
           const SizedBox(height: 8),
           SocSlider(label: 'Battery at start', value: startSoc, min: 10, max: 100, onChanged: (x) => setState(() => startSoc = x)),
-          Text('Keeps a 12% reserve and charges stops to 80%.', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+          const SizedBox(height: 4),
+          Row(children: [
+            Expanded(child: Text('Alert me at', style: const TextStyle(fontWeight: FontWeight.w600))),
+            Text('${context.watch<AppState>().lowLimit}%', style: mono(size: 16, weight: FontWeight.w500)),
+          ]),
+          Slider(value: context.watch<AppState>().lowLimit.toDouble(), min: 10, max: 50, onChanged: (x) => context.read<AppState>().setLowLimit(x.round())),
+          Text('When the battery drops to this level, the app shows how many km that is and the chargers near that point on your route. Stops are planned so you stay above it.', style: TextStyle(fontSize: 12, height: 1.35, color: Theme.of(context).hintColor)),
           const SizedBox(height: 10),
           BusyButton(loading ? 'Planning…' : 'Plan my trip', icon: Icons.alt_route_rounded, onPressed: _plan),
         ])),
@@ -107,6 +113,8 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
             markers: [
               Marker(point: pts.first, width: 34, height: 34, child: const PinMarker(color: kBrand, icon: Icons.trip_origin_rounded)),
               for (final s in stops) Marker(point: LatLng(s.m('station').d('lat'), s.m('station').d('lng')), width: 34, height: 34, child: const PinMarker(color: kAccent, icon: Icons.ev_station_rounded)),
+              for (final s in (p.mo('alert')?.l('stations') ?? <J>[])) Marker(point: LatLng(s.m('station').d('lat'), s.m('station').d('lng')), width: 28, height: 28, child: const PinMarker(color: kLime, icon: Icons.ev_station_rounded)),
+              if (p.mo('alert')?.mo('point') != null) Marker(point: LatLng(p.m('alert').m('point').d('lat'), p.m('alert').m('point').d('lng')), width: 34, height: 34, child: const PinMarker(color: kWarn, icon: Icons.battery_alert_rounded)),
               Marker(point: pts.last, width: 34, height: 34, child: const PinMarker(color: kDanger, icon: Icons.flag_rounded)),
             ],
           ),
@@ -114,21 +122,23 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
       ),
       const SizedBox(height: 10),
       FilledButton.icon(
-        onPressed: () => push(context, TripDriveScreen(route: pts, stops: stops, title: 'Drive to ${p.s('toName')}', startSoc: p.d('startSoc'))),
+        onPressed: () => push(context, TripDriveScreen(route: pts, stops: stops, title: 'Drive to ${p.s('toName')}', startSoc: p.d('startSoc'), limit: context.read<AppState>().lowLimit)),
         icon: const Icon(Icons.navigation_rounded),
         label: const Text('Start drive · chargers ahead'),
       ),
       const SizedBox(height: 4),
       Text('Shows chargers ahead on the way and warns you when the battery runs low.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
       const SizedBox(height: 12),
+      ..._alert(p),
+      const SizedBox(height: 12),
       if (!p.b('feasible')) Panel(color: kDanger.withValues(alpha: .1), child: Text(p.s('warning'), style: const TextStyle(fontWeight: FontWeight.w500, color: kDanger))),
       GridView.count(
-        crossAxisCount: 3,
+        crossAxisCount: 2,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
-        childAspectRatio: 1.05,
+        childAspectRatio: 1.9,
         children: [
           StatTile('Distance', '${p.d('distanceKm').round()} km', Icons.straighten_rounded),
           StatTile('Total time', mins(p.i('totalMin')), Icons.schedule_rounded, color: kInfo),
@@ -167,6 +177,66 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
       const Phase2Note('Battery level read live from your car, road routing with turn-by-turn navigation, weather-adjusted range and one-tap booking of every stop come in Phase 2. Today, enter your battery % at the start.'),
     ];
   }
+
+
+  /// Where the battery first drops to the driver's own limit, and the chargers around that point on the route.
+  List<Widget> _alert(J p) {
+    final a = p.mo('alert');
+    if (a == null) return [];
+    final hint = Theme.of(context).hintColor;
+    final limit = a.i('limitPct');
+    final list = a.l('stations');
+    final String headline, sub;
+    if (a.b('alreadyBelow')) {
+      headline = 'Charge first';
+      sub = 'Your battery is already at or below your $limit% limit. Charge before you set off.';
+    } else if (!a.b('reaches')) {
+      headline = 'No stop needed';
+      sub = 'You reach ${p.s('toName')} without dropping to $limit%. Heading ${a.s('heading')}.';
+    } else {
+      headline = 'After ${a.i('atKm')} km';
+      sub = 'Your battery reaches $limit% about ${a.i('atKm')} km from the start, heading ${a.s('heading')}. Charge at one of these.';
+    }
+    return [
+      const SizedBox(height: 14),
+      Panel(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text('BATTERY LIMIT · $limit%', style: eyebrow(context))),
+            const Tag('Alert', color: kWarn, icon: Icons.battery_alert_rounded),
+          ]),
+          const SizedBox(height: 10),
+          Text(headline, style: mono(size: 28, weight: FontWeight.w500, letterSpacing: -1)),
+          const SizedBox(height: 4),
+          Text(sub, style: TextStyle(color: hint, fontSize: 13.5, height: 1.35)),
+          if (list.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Divider(height: 1),
+            for (final s in list)
+              InkWell(
+                onTap: () => push(context, StationDetailScreen(stationId: s.m('station').s('id'))),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(children: [
+                    const IconCircle(Icons.ev_station_outlined, kLime, size: 38),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s.m('station').s('name'), style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 2),
+                      Text('At km ${s.i('atKm')} · ${_gap(s.d('kmFromLimit'))}', style: mono(size: 11.5, color: hint)),
+                      Text('${s.s('chargerLabel')} · ${s.d('offRouteKm')} km off route · ~${s.i('socThere').clamp(0, 100)}% on arrival', style: mono(size: 11.5, color: hint), maxLines: 2),
+                    ])),
+                    CircleIconButton(Icons.near_me_outlined, size: 38, onTap: () => openNavigation(s.m('station').d('lat'), s.m('station').d('lng'))),
+                  ]),
+                ),
+              ),
+          ],
+        ]),
+      ),
+    ];
+  }
+
+  String _gap(double g) => g.abs() < 1 ? 'at the limit point' : g < 0 ? '${(-g).round()} km before limit' : '${g.round()} km after limit';
 
   Widget _stopTile(IconData i, Color c, String t, String s) => ListTile(contentPadding: EdgeInsets.zero, leading: IconCircle(i, c), title: Text(t, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text(s));
 }

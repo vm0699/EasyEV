@@ -160,7 +160,7 @@ class _MapTabState extends State<MapTab> {
                           right: 12,
                           top: 10,
                           child: Column(children: [
-                            FloatingActionButton.small(heroTag: 'loc', onPressed: () async { await app.refreshLocation(); mapCtrl.move(app.location, 13.5); }, child: const Icon(Icons.my_location_rounded)),
+                            FloatingActionButton.small(heroTag: 'loc', onPressed: () async { await app.refreshLocation(ask: true); mapCtrl.move(app.location, 13.5); }, child: const Icon(Icons.my_location_rounded)),
                             const SizedBox(height: 8),
                             FloatingActionButton.small(heroTag: 'smart', onPressed: () => push(context, const RecommendScreen()), child: const Icon(Icons.auto_awesome_rounded)),
                           ]),

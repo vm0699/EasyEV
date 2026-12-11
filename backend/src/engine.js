@@ -245,7 +245,7 @@ function climateAdvice(fc) {
 }
 
 // ---------- FR19 Trip planner ----------
-function planTrip(stations, { from, to, vehicle, startSoc, reservePct = 12, targetPct = 80, rangePenaltyPct = 0 }) {
+function planTrip(stations, { from, to, vehicle, startSoc, reservePct = 12, targetPct = 80, rangePenaltyPct = 0, limitPct = 30 }) {
   const roadFactor = 1.22;
   const total = round(haversine(from, to) * roadFactor, 1);
   const kwhPerKm = (vehicle.effKwhPer100 / 100) * (1 + rangePenaltyPct / 100);
@@ -271,19 +271,37 @@ function planTrip(stations, { from, to, vehicle, startSoc, reservePct = 12, targ
     pos = best.along; soc = tgt;
   }
   const arriveSoc = Math.round(soc - (total - pos) / kmPerPct);
+  // Low-battery alert: where on the route the battery first drops to the driver's own limit, and the chargers near that point.
+  const limit = clamp(limitPct, 10, 60);
+  const alertKm = round((clamp(startSoc, 1, 100) - limit) * kmPerPct, 0);
+  const dirs = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  const heading = dirs[Math.round(bearing(from, to) / 45) % 8];
+  const near = stations.filter((s) => s.active && bestCharger(s, vehicle)).map((s) => { const p = projectOnSegment(s, from, to); const ch = bestCharger(s, vehicle); return { s, ch, along: p.t * total, off: p.distKm }; })
+    .filter((c) => c.off < 9 && c.along >= 0 && c.along <= total)
+    .map((c) => ({ ...c, gap: c.along - Math.max(alertKm, 0) }))
+    .filter((c) => c.gap >= -45 && c.gap <= 30)
+    .sort((a, b) => (Math.abs(a.gap) + a.off * 2) - (Math.abs(b.gap) + b.off * 2)).slice(0, 4)
+    .sort((a, b) => a.along - b.along)
+    .map((c) => ({ station: { id: c.s.id, name: c.s.name, area: c.s.area, lat: c.s.lat, lng: c.s.lng }, chargerLabel: `${c.ch.connector} ${c.ch.powerKw} kW`, atKm: Math.round(c.along), offRouteKm: round(c.off, 1), kmFromLimit: round(c.gap, 0), socThere: Math.round(clamp(startSoc, 1, 100) - c.along / kmPerPct) }));
+  const frac = alertKm > 0 && alertKm < total ? alertKm / total : null;
+  const alert = {
+    limitPct: limit, heading, reaches: alertKm < total, alreadyBelow: alertKm <= 0, atKm: Math.max(alertKm, 0),
+    point: frac == null ? null : { lat: from.lat + (to.lat - from.lat) * frac, lng: from.lng + (to.lng - from.lng) * frac },
+    stations: alertKm < total ? near : [],
+  };
   const driveMin = Math.round((total / 55) * 60);
   const chargeMin = stops.reduce((a, s) => a + (s.chargeMin || 0), 0);
   return {
     from, to, distanceKm: total, startSoc, arriveSoc: feasible ? arriveSoc : null, feasible, warning: warn, stops,
     driveMin, chargeMin, totalMin: driveMin + chargeMin, chargingCost: round(stops.reduce((a, s) => a + s.cost, 0)),
-    energyKwh: round(total * kwhPerKm, 1), co2SavedKg: round(total * 0.12, 1),
+    alert, energyKwh: round(total * kwhPerKm, 1), co2SavedKg: round(total * 0.12, 1),
     polyline: [from, ...stops.map((s) => ({ lat: s.station.lat, lng: s.station.lng })), to],
     note: 'Straight-segment routing on sample data. Road routing (Mapbox Directions) is added in Phase 2.',
   };
 }
 
 // ---------- Novelty: On-Drive Charger Radar ----------
-function radar(stations, { lat, lng, heading, vehicle, soc, radiusKm = 6 }) {
+function radar(stations, { lat, lng, heading, vehicle, soc, radiusKm = 6, limitPct = 25 }) {
   const here = { lat, lng };
   const out = [];
   for (const st of stations) {
@@ -300,7 +318,7 @@ function radar(stations, { lat, lng, heading, vehicle, soc, radiusKm = 6 }) {
   let alert = null;
   const firstFree = out.find((s) => s.free > 0);
   if (firstFree) {
-    const urgent = (soc ?? 50) <= 25;
+    const urgent = (soc ?? 50) <= limitPct;
     alert = { level: urgent ? 'urgent' : 'info', title: `${firstFree.bestPowerKw} kW charger ${firstFree.distanceKm < 1 ? Math.round(firstFree.distanceKm * 1000) + ' m' : firstFree.distanceKm + ' km'} ahead`, body: `${firstFree.name} · ${firstFree.free} free · ₹${firstFree.rate}/kWh${urgent ? ' · Battery low, stop here' : ''}`, stationId: firstFree.id };
   }
   return { stations: out.slice(0, 8), alert, rangeKm };

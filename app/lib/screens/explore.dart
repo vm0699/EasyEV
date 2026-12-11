@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/nav.dart';
 import '../widgets/ui.dart';
+import 'assistant.dart';
 import 'charge_log.dart';
 import 'community.dart';
 import 'history.dart';
@@ -21,6 +22,10 @@ class ExploreTab extends StatelessWidget {
           const Text('Explore', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, letterSpacing: -1)),
           const SizedBox(height: 4),
           Text('Everything that helps you charge, drive and save.', style: TextStyle(color: Theme.of(context).hintColor)),
+          const SizedBox(height: 14),
+          RowGroup([
+            MenuRow(Icons.auto_awesome_rounded, 'Ask EasyEV AI', subtitle: 'Find, book and plan by asking: "cheapest fast charger near me"', onTap: () => push(context, const AssistantScreen())),
+          ]),
           const SectionHeader('Plan your charge'),
           RowGroup([
             MenuRow(Icons.auto_awesome_outlined, 'Smart pick', subtitle: 'Best charger for your EV: cheapest, fastest or greenest', onTap: () => push(context, const RecommendScreen())),

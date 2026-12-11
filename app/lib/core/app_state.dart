@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -24,6 +26,10 @@ class AppState extends ChangeNotifier {
   LatLng location = const LatLng(AppConfig.demoLat, AppConfig.demoLng);
   bool locationIsReal = false;
   bool introSeen;
+  bool locAsked;
+
+  /// Battery % at which the driver wants to be pointed to a charger (Trip planner and drive).
+  int lowLimit;
 
   VoidCallback? onLoggedOut;
 
@@ -31,7 +37,9 @@ class AppState extends ChangeNotifier {
       : themeMode = ThemeMode.values[(prefs.getInt('theme') ?? 0).clamp(0, 2)],
         mapProvider = prefs.getString('map') ?? 'osm',
         forceDemoLocation = prefs.getBool('demoLoc') ?? false,
-        introSeen = prefs.getBool('introSeen') ?? false {
+        introSeen = prefs.getBool('introSeen') ?? false,
+        locAsked = prefs.getBool('locAsked') ?? false,
+        lowLimit = prefs.getInt('lowLimit') ?? 30 {
     api = Api(prefs.getString('apiBase') ?? AppConfig.renderApi)..token = prefs.getString('token');
     api.onUnauthorized = () => logout();
   }
@@ -53,9 +61,56 @@ class AppState extends ChangeNotifier {
     user = r.m('user');
     vehicles = r.l('vehicles');
     activeVehicle = r.mo('activeVehicle');
+    if (await _restoreFromBackup()) return loadMe();
+    _backup();
     unread = r.i('unread');
     activeSessionId = r['activeSessionId'] as String?;
     familyName = r['family'] as String?;
+    notifyListeners();
+  }
+
+  /// A copy of the profile and vehicles kept on the phone. If the cloud server was reset (free hosting wipes its data
+  /// on restart) the account is re-created from this copy, so the driver never has to enter car details again.
+  void _backup() {
+    final u = user;
+    if (u == null || u.s('name').isEmpty || vehicles.isEmpty) return;
+    prefs.setString('backup_${u.s('id')}', jsonEncode({'name': u.s('name'), 'email': u.s('email'), 'emergencyContacts': u['emergencyContacts'] ?? [], 'vehicles': vehicles, 'activeId': activeVehicle?.s('id')}));
+  }
+
+  Future<bool> _restoreFromBackup() async {
+    final u = user;
+    if (u == null || u['restored'] != true) return false;
+    final raw = prefs.getString('backup_${u.s('id')}');
+    if (raw == null || prefs.getBool('restored_${u.s('id')}') == true) return false;
+    if (u.s('name').isNotEmpty && vehicles.isNotEmpty) return false;
+    try {
+      final b = jsonDecode(raw) as Map<String, dynamic>;
+      await prefs.setBool('restored_${u.s('id')}', true);
+      final contacts = b['emergencyContacts'];
+      final profile = <String, dynamic>{
+        if ((b['name'] ?? '').toString().isNotEmpty) 'name': b['name'],
+        if ((b['email'] ?? '').toString().isNotEmpty) 'email': b['email'],
+        if (contacts is List && contacts.isNotEmpty) 'emergencyContacts': contacts,
+      };
+      if (u.s('name').isEmpty && profile.isNotEmpty) await api.put('/me', profile);
+      if (vehicles.isEmpty) {
+        String? newActive;
+        for (final v in (b['vehicles'] as List? ?? [])) {
+          final m = Map<String, dynamic>.from(v as Map);
+          final r = await api.post('/vehicles', m);
+          if (m['id'] == b['activeId']) newActive = (r['vehicle'] as Map?)?['id'] as String?;
+        }
+        if (newActive != null) await api.post('/vehicles/$newActive/activate', {});
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> setLowLimit(int v) async {
+    lowLimit = v;
+    await prefs.setInt('lowLimit', v);
     notifyListeners();
   }
 
@@ -105,7 +160,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Uses real GPS when available and inside the Chennai test region; otherwise the demo location.
-  Future<void> refreshLocation() async {
+  Future<void> refreshLocation({bool ask = false}) async {
     if (forceDemoLocation) {
       _setLoc(const LatLng(AppConfig.demoLat, AppConfig.demoLng), false);
       return;
@@ -113,7 +168,11 @@ class AppState extends ChangeNotifier {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) throw Exception('off');
       var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied && ask) {
+        perm = await Geolocator.requestPermission();
+        locAsked = true;
+        await prefs.setBool('locAsked', true);
+      }
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw Exception('denied');
       final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)));
       final here = LatLng(p.latitude, p.longitude);

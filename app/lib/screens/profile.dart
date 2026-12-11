@@ -496,7 +496,7 @@ class RoadmapScreen extends StatelessWidget {
     ('Advanced modules', Icons.extension_rounded, [
       'Trip planner with road routing, navigation, custom reserve and booking all stops',
       'Family wallet, per-member limits and fleet invoicing',
-      'AI assistant (chat and voice, English + Tamil): find, book and pay by asking',
+      'Voice for the AI assistant (English + Tamil): talk instead of type',
       'Community charging host KYC and payouts; activity and renewable partner data',
       'Reports and exports, CO₂ and savings insights',
     ]),

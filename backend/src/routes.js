@@ -770,7 +770,7 @@ r.post('/trips/plan', wrap((req, res) => {
   if (!to) throw err('Choose a destination');
   if (U.haversine(from, to) < 1) throw err('Start and destination are the same');
   const fc = E.forecast(to.lat, to.lng, 6); const penalty = Math.max(...fc.map((h) => (h.rainMm > 2 ? 7 : 0) + (h.tempC >= 34 ? 6 : h.tempC >= 31 ? 3 : 0)));
-  const plan = E.planTrip(db().stations, { from, to, vehicle: v, startSoc: U.num(b.startSoc, v.soc), reservePct: U.clamp(U.num(b.reservePct, 12), 5, 30), targetPct: U.clamp(U.num(b.targetPct, 80), 60, 100), rangePenaltyPct: b.weatherAware === false ? 0 : penalty });
+  const plan = E.planTrip(db().stations, { from, to, vehicle: v, startSoc: U.num(b.startSoc, v.soc), reservePct: U.clamp(U.num(b.limitPct ?? b.reservePct, 12), 5, 40), limitPct: U.clamp(U.num(b.limitPct, 30), 10, 60), targetPct: U.clamp(U.num(b.targetPct, 80), 60, 100), rangePenaltyPct: b.weatherAware === false ? 0 : penalty });
   res.json({ plan: { ...plan, fromName: from.name, toName: to.name, weatherPenaltyPct: b.weatherAware === false ? 0 : penalty }, vehicle: v });
 }));
 
@@ -838,7 +838,7 @@ r.post('/assistant', wrap((req, res) => {
 r.get('/radar', wrap((req, res) => {
   const u = req.user; const v = activeVehicle(u); const p = here(req, u);
   const heading = req.query.heading != null && req.query.heading !== '' ? U.num(req.query.heading) : null;
-  res.json(E.radar(db().stations, { ...p, heading, vehicle: v, soc: U.num(req.query.soc, v?.soc ?? 50), radiusKm: U.num(req.query.radius, 6) }));
+  res.json(E.radar(db().stations, { ...p, heading, vehicle: v, soc: U.num(req.query.soc, v?.soc ?? 50), radiusKm: U.num(req.query.radius, 6), limitPct: U.num(req.query.limit, 25) }));
 }));
 r.get('/radar/demo-route', (req, res) => res.json({ name: 'Guindy → OMR → Siruseri (demo drive)', points: E.DEMO_DRIVE }));
 

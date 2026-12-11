@@ -19,12 +19,79 @@ Future<void> afterLogin(BuildContext context, {bool isNew = false}) async {
   final app = context.read<AppState>();
   await app.loadMe();
   if (!context.mounted) return;
-  if ((app.user?.s('name') ?? '').isEmpty) {
+  if (!app.locAsked) {
+    resetTo(context, const LocationPermissionScreen());
+  } else if ((app.user?.s('name') ?? '').isEmpty) {
     resetTo(context, const ProfileSetupScreen());
   } else if (app.vehicles.isEmpty) {
     resetTo(context, const AddVehicleScreen(onboarding: true));
   } else {
     resetTo(context, const HomeShell());
+  }
+}
+
+/// Asks for the phone's location once, right after sign-in, and explains what it is used for.
+class LocationPermissionScreen extends StatefulWidget {
+  const LocationPermissionScreen({super.key});
+  @override
+  State<LocationPermissionScreen> createState() => _LocationPermissionScreenState();
+}
+
+class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
+  bool busy = false;
+
+  Future<void> _go(bool allow) async {
+    final app = context.read<AppState>();
+    setState(() => busy = true);
+    if (allow) {
+      await app.refreshLocation(ask: true);
+    } else {
+      app.locAsked = true;
+      await app.prefs.setBool('locAsked', true);
+    }
+    if (!mounted) return;
+    await afterLogin(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hint = Theme.of(context).hintColor;
+    Widget row(IconData i, String t, String s) => Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            IconCircle(i, kLime),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+              const SizedBox(height: 2),
+              Text(s, style: TextStyle(color: hint, fontSize: 13.5, height: 1.35)),
+            ])),
+          ]),
+        );
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 32, 24, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('STEP 1 · LOCATION', style: eyebrow(context)),
+            const SizedBox(height: 10),
+            const Text('Allow location', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600, letterSpacing: -.8)),
+            const SizedBox(height: 8),
+            Text('EasyEV works best when it knows where you are.', style: TextStyle(color: hint, fontSize: 15)),
+            const SizedBox(height: 32),
+            row(Icons.ev_station_outlined, 'Chargers near you', 'Distance, drive time and waiting time are worked out from your position.'),
+            row(Icons.alt_route_rounded, 'Journeys', 'Your trips start from where you are, and chargers are shown along your direction of travel.'),
+            row(Icons.cloud_outlined, 'Weather and rescue', 'Drive-risk alerts for your area, and a precise location to send if you need help.'),
+            const Spacer(),
+            Text('You can change this any time in your phone settings.', style: TextStyle(color: hint, fontSize: 12.5)),
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : () => _go(true), child: Text(busy ? 'One moment…' : 'Allow location'))),
+            const SizedBox(height: 8),
+            SizedBox(width: double.infinity, child: TextButton(onPressed: busy ? null : () => _go(false), child: const Text('Not now'))),
+          ]),
+        ),
+      ),
+    );
   }
 }
 

@@ -22,7 +22,8 @@ class TripDriveScreen extends StatefulWidget {
   final List<J> stops;
   final String title;
   final double startSoc;
-  const TripDriveScreen({super.key, required this.route, required this.stops, required this.title, required this.startSoc});
+  final int limit;
+  const TripDriveScreen({super.key, required this.route, required this.stops, required this.title, required this.startSoc, this.limit = 25});
   @override
   State<TripDriveScreen> createState() => _TripDriveScreenState();
 }
@@ -122,7 +123,7 @@ class _TripDriveScreenState extends State<TripDriveScreen> {
   Future<void> _scan() async {
     if (pos == null) return;
     try {
-      final r = await context.read<AppState>().api.get('/radar', {'lat': pos!.latitude, 'lng': pos!.longitude, 'heading': heading.round(), 'soc': soc.round()});
+      final r = await context.read<AppState>().api.get('/radar', {'lat': pos!.latitude, 'lng': pos!.longitude, 'heading': heading.round(), 'soc': soc.round(), 'limit': widget.limit});
       if (!mounted) return;
       setState(() => radar = r);
       final a = r.mo('alert');
@@ -200,7 +201,7 @@ class _TripDriveScreenState extends State<TripDriveScreen> {
                 flex: 4,
                 child: ListView(padding: const EdgeInsets.all(14), children: [
                   Row(children: [
-                    ScoreRing(value: soc / 100, center: '${soc.round()}%', sub: '${radar?.i('rangeKm') ?? '—'} km', size: 70, color: soc <= 25 ? kDanger : kBrand),
+                    ScoreRing(value: soc / 100, center: '${soc.round()}%', sub: '${radar?.i('rangeKm') ?? '—'} km', size: 70, color: soc <= widget.limit ? kDanger : kBrand),
                     const SizedBox(width: 14),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(driving ? 'Driving (demo along your route)' : step > 0 ? 'Paused' : 'Ready to drive', style: const TextStyle(fontWeight: FontWeight.w600)),

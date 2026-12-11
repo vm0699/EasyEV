@@ -7,6 +7,7 @@ import '../core/json.dart';
 import '../core/nav.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
+import 'assistant.dart';
 import 'charge_log.dart';
 import 'profile.dart';
 import 'smart.dart';
@@ -70,6 +71,8 @@ class _HomeTabState extends State<HomeTab> {
                 Text('Hi ${app.firstName.isEmpty ? 'there' : app.firstName}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -1)),
               ]),
             ),
+            CircleIconButton(Icons.auto_awesome_outlined, size: 44, onTap: () => push(context, const AssistantScreen())),
+            const SizedBox(width: 8),
             CircleIconButton(
               Icons.notifications_none_rounded,
               size: 44,
@@ -126,7 +129,7 @@ class _HomeTabState extends State<HomeTab> {
     return _hero(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text('${v.s('make')} ${v.s('model')} · ${v.s('regNo', '')}'.toUpperCase(), style: mono(size: 11, letterSpacing: 1.1, color: muted), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text('${v.s('make')} ${v.s('model')}${v.s('regNo', '').isEmpty ? '' : ' · ${v.s('regNo', '')}'}'.toUpperCase(), style: mono(size: 11, letterSpacing: 1.1, color: muted), maxLines: 1, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 8),
           if (verified)
             const Tag('Verified', color: kLime, icon: Icons.check_circle_outline_rounded, onDark: true)
@@ -180,22 +183,30 @@ class _HomeTabState extends State<HomeTab> {
         child: InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.all(18), child: child)),
       );
 
-  // ---- Block 2: find a charger (Figma "Find a charger" search field) ----
+  // ---- Block 2: start a journey (chargers are searched along the route, not before) ----
   Widget _search(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final hint = Theme.of(context).hintColor;
     return Material(
       color: cs.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.outline)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: cs.outline)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => push(context, const TripPlannerScreen()),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 7, 7, 7),
+          padding: const EdgeInsets.fromLTRB(20, 22, 14, 22),
           child: Row(children: [
-            Icon(Icons.search_rounded, color: Theme.of(context).hintColor),
-            const SizedBox(width: 10),
-            Expanded(child: Text('Start a journey', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15))),
-            Container(width: 42, height: 42, decoration: const BoxDecoration(color: kLime, shape: BoxShape.circle), child: const Icon(Icons.alt_route_rounded, color: kInk, size: 20)),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('JOURNEY', style: eyebrow(context)),
+                const SizedBox(height: 8),
+                const Text('Start a journey', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -.6)),
+                const SizedBox(height: 4),
+                Text('Pick where you are going. Chargers appear along your route.', style: TextStyle(color: hint, fontSize: 13.5, height: 1.3)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Container(width: 56, height: 56, decoration: const BoxDecoration(color: kLime, shape: BoxShape.circle), child: const Icon(Icons.arrow_forward_rounded, color: kInk, size: 26)),
           ]),
         ),
       ),
