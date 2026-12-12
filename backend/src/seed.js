@@ -67,6 +67,13 @@ const HIGHWAY = [
   ['Perambalur NH38 Halt', 'Perambalur', 11.2320, 78.8800],
   ['Trichy Chathiram Hub', 'Tiruchirappalli', 10.8050, 78.6856],
   ['Melur Highway Stop', 'Melur', 10.0300, 78.3400],
+  ['Acharapakkam NH32 Hub', 'Acharapakkam', 12.4500, 79.7900],
+  ['Thiruvennainallur Halt', 'Thiruvennainallur', 11.5050, 79.1650],
+  ['Ariyalur Cement Road Stop', 'Ariyalur', 11.0000, 78.8300],
+  ['Viralimalai Highway Halt', 'Viralimalai', 10.6200, 78.5800],
+  ['Kottampatti Bypass Stop', 'Kottampatti', 10.2700, 78.3500],
+  ['Palamaner NH75 Halt', 'Palamaner', 12.9900, 78.7500],
+  ['Bangarpet Bypass Hub', 'Bangarpet', 12.9800, 78.1700],
   ['Madurai Mattuthavani Hub', 'Madurai', 9.9440, 78.1550],
 ];
 
@@ -180,7 +187,8 @@ function seed() {
     for (let i = 0; i < n; i++) {
       let c;
       const x = r();
-      if (highway) c = x < 0.45 ? { connector: 'CCS2', type: 'DC', powerKw: 60 } : x < 0.8 ? { connector: 'CCS2', type: 'DC', powerKw: 120 } : { connector: 'Type 2', type: 'AC', powerKw: 22 };
+      if (highway && i === 0) c = x < 0.5 ? { connector: 'CCS2', type: 'DC', powerKw: 60 } : { connector: 'CCS2', type: 'DC', powerKw: 120 };
+      else if (highway) c = x < 0.45 ? { connector: 'CCS2', type: 'DC', powerKw: 60 } : x < 0.8 ? { connector: 'CCS2', type: 'DC', powerKw: 120 } : { connector: 'Type 2', type: 'AC', powerKw: 22 };
       else c = x < 0.3 ? { connector: 'CCS2', type: 'DC', powerKw: 30 } : x < 0.52 ? { connector: 'CCS2', type: 'DC', powerKw: 60 } : x < 0.6 ? { connector: 'CCS2', type: 'DC', powerKw: 120 } : x < 0.67 ? { connector: 'CHAdeMO', type: 'DC', powerKw: 50 } : x < 0.74 ? { connector: 'Bharat DC-001', type: 'DC', powerKw: 15 } : x < 0.88 ? { connector: 'Type 2', type: 'AC', powerKw: 22 } : { connector: 'Type 2', type: 'AC', powerKw: 7.4 };
       list.push({ id: `${sid}_c${i + 1}`, label: `C${i + 1}`, ...c, status: statusPick(), statusSource: 'operator' });
     }

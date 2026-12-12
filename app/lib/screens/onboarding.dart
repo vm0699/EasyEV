@@ -44,13 +44,21 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
     final app = context.read<AppState>();
     setState(() => busy = true);
     if (allow) {
-      await app.refreshLocation(ask: true);
+      await app.requestLocationPermission();
+      unawaited(app.refreshLocation()); // fetch the position in the background; never block onboarding on GPS
     } else {
       app.locAsked = true;
       await app.prefs.setBool('locAsked', true);
     }
     if (!mounted) return;
-    await afterLogin(context);
+    try {
+      await afterLogin(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => busy = false);
+        snack(context, '$e', error: true);
+      }
+    }
   }
 
   @override

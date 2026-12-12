@@ -160,6 +160,16 @@ class AppState extends ChangeNotifier {
   }
 
   /// Uses real GPS when available and inside the Chennai test region; otherwise the demo location.
+  /// Shows the system permission dialog once. Returns as soon as the user answers; never waits for a GPS fix.
+  Future<void> requestLocationPermission() async {
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+    } catch (_) {}
+    locAsked = true;
+    await prefs.setBool('locAsked', true);
+  }
+
   Future<void> refreshLocation({bool ask = false}) async {
     if (forceDemoLocation) {
       _setLoc(const LatLng(AppConfig.demoLat, AppConfig.demoLng), false);
@@ -174,7 +184,15 @@ class AppState extends ChangeNotifier {
         await prefs.setBool('locAsked', true);
       }
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw Exception('denied');
-      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)));
+      // A fix can take a long time indoors, so use the last known position first and give the live fix a hard 12 s limit.
+      final Position? last = await Geolocator.getLastKnownPosition();
+      Position? p = last;
+      try {
+        p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium)).timeout(const Duration(seconds: 12));
+      } catch (_) {
+        if (last == null) rethrow;
+        p = last;
+      }
       final here = LatLng(p.latitude, p.longitude);
       final dist = const Distance().as(LengthUnit.Kilometer, here, const LatLng(13.0827, 80.2707));
       _setLoc(dist < 80 ? here : const LatLng(AppConfig.demoLat, AppConfig.demoLng), dist < 80);

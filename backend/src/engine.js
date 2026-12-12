@@ -253,12 +253,20 @@ function planTrip(stations, { from, to, vehicle, startSoc, reservePct = 12, targ
   const cands = stations.filter((s) => s.active).map((s) => { const p = projectOnSegment(s, from, to); return { s, along: p.t * total, off: p.distKm }; })
     .filter((c) => c.along > 3 && c.along < total - 1 && c.off < 16 && bestCharger(c.s, vehicle) && bestCharger(c.s, vehicle).type === 'DC')
     .sort((a, b) => a.along - b.along);
-  let pos = 0, soc = clamp(startSoc, 1, 100); const stops = []; let feasible = true; let warn = null; let guard = 0;
+  let pos = 0, soc = clamp(startSoc, 1, 100); let excluded = []; const stops = []; let feasible = true; let warn = null; let guard = 0;
   while (guard++ < 20) {
     const reach = (soc - reservePct) * kmPerPct;
     if (pos + reach >= total) break;
     const options = cands.filter((c) => c.along > pos + 1 && c.along <= pos + reach);
-    if (!options.length) { feasible = false; warn = `No compatible fast charger within your remaining range after ${Math.round(pos)} km. Charge higher before leaving or use EV Rescue Circle.`; break; }
+    if (!options.length) {
+      feasible = false;
+      const last = stops.length ? stops[stops.length - 1].station.name : null;
+      const acNear = stations.filter((s) => s.active).map((s) => { const p = projectOnSegment(s, from, to); return { s, along: p.t * total, off: p.distKm }; })
+        .filter((c) => c.off < 9 && c.along > pos + 1 && c.along <= pos + reach && bestCharger(c.s, vehicle) && bestCharger(c.s, vehicle).type !== 'DC');
+      excluded = acNear.slice(0, 3).map((c) => ({ name: c.s.name, atKm: Math.round(c.along), reason: `Only ${bestCharger(c.s, vehicle).connector} ${bestCharger(c.s, vehicle).powerKw} kW AC. Too slow for a highway stop, so it is not used in the plan.` }));
+      warn = `No compatible DC fast charger between km ${Math.round(pos)} and km ${Math.round(pos + reach)}${last ? ` (last planned stop: ${last})` : ''}. The trip cannot be completed safely with the chargers on this route. Charge higher before leaving or lower your battery limit.`;
+      break;
+    }
     const best = options.reduce((m, c) => (c.along - 3 * c.off > m.along - 3 * m.off ? c : m), options[0]);
     const arrive = round(soc - (best.along - pos) / kmPerPct, 0);
     const remaining = total - best.along;
@@ -271,6 +279,8 @@ function planTrip(stations, { from, to, vehicle, startSoc, reservePct = 12, targ
     pos = best.along; soc = tgt;
   }
   const arriveSoc = Math.round(soc - (total - pos) / kmPerPct);
+  // Battery % at a point along the route, simulating the planned charging stops (not the original uncharged battery).
+  const socAt = (km) => { let p0 = 0, s0 = clamp(startSoc, 1, 100); for (const st of stops) { if (st.atKm <= km) { p0 = st.atKm; s0 = st.departSoc; } } return Math.round(s0 - (km - p0) / kmPerPct); };
   // Low-battery alert: where on the route the battery first drops to the driver's own limit, and the chargers near that point.
   const limit = clamp(limitPct, 10, 60);
   const alertKm = round((clamp(startSoc, 1, 100) - limit) * kmPerPct, 0);
@@ -282,7 +292,7 @@ function planTrip(stations, { from, to, vehicle, startSoc, reservePct = 12, targ
     .filter((c) => c.gap >= -45 && c.gap <= 30)
     .sort((a, b) => (Math.abs(a.gap) + a.off * 2) - (Math.abs(b.gap) + b.off * 2)).slice(0, 4)
     .sort((a, b) => a.along - b.along)
-    .map((c) => ({ station: { id: c.s.id, name: c.s.name, area: c.s.area, lat: c.s.lat, lng: c.s.lng }, chargerLabel: `${c.ch.connector} ${c.ch.powerKw} kW`, atKm: Math.round(c.along), offRouteKm: round(c.off, 1), kmFromLimit: round(c.gap, 0), socThere: Math.round(clamp(startSoc, 1, 100) - c.along / kmPerPct) }));
+    .map((c) => ({ station: { id: c.s.id, name: c.s.name, area: c.s.area, lat: c.s.lat, lng: c.s.lng }, chargerLabel: `${c.ch.connector} ${c.ch.powerKw} kW`, atKm: Math.round(c.along), offRouteKm: round(c.off, 1), kmFromLimit: round(c.gap, 0), usable: c.ch.type === 'DC', socThere: socAt(c.along) }));
   const frac = alertKm > 0 && alertKm < total ? alertKm / total : null;
   const alert = {
     limitPct: limit, heading, reaches: alertKm < total, alreadyBelow: alertKm <= 0, atKm: Math.max(alertKm, 0),
@@ -294,7 +304,7 @@ function planTrip(stations, { from, to, vehicle, startSoc, reservePct = 12, targ
   return {
     from, to, distanceKm: total, startSoc, arriveSoc: feasible ? arriveSoc : null, feasible, warning: warn, stops,
     driveMin, chargeMin, totalMin: driveMin + chargeMin, chargingCost: round(stops.reduce((a, s) => a + s.cost, 0)),
-    alert, energyKwh: round(total * kwhPerKm, 1), co2SavedKg: round(total * 0.12, 1),
+    alert, excluded, lastStop: stops.length ? stops[stops.length - 1].station.name : null, reachedKm: Math.round(pos), energyKwh: round(total * kwhPerKm, 1), co2SavedKg: round(total * 0.12, 1),
     polyline: [from, ...stops.map((s) => ({ lat: s.station.lat, lng: s.station.lng })), to],
     note: 'Straight-segment routing on sample data. Road routing (Mapbox Directions) is added in Phase 2.',
   };
